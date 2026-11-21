@@ -3,7 +3,82 @@ guid: 3539c6bd6d6f7c34688f1845232bc749
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Abu
+    second: {fileID: 2100000, guid: 454528a1e57a7a1499e38e641576799d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AirSumur
+    second: {fileID: 2100000, guid: de087d141685bed4787cf26f71c03e73, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap
+    second: {fileID: 2100000, guid: 9e45be608871426418ed2ee75ee3a21a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap.004
+    second: {fileID: 2100000, guid: b4fc67851beed7b49bd5936c19cc2724, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap.005
+    second: {fileID: 2100000, guid: b5bfbab2d72c20d44b0da541ec843860, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap.007
+    second: {fileID: 2100000, guid: 248d38f5ff111424e8a822e2b4037705, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap.008
+    second: {fileID: 2100000, guid: c66f0a953fa7cde4a8d198c4719683c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap.009
+    second: {fileID: 2100000, guid: cb30edf7a087d644aa8be9b4a345f67f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Atap.010
+    second: {fileID: 2100000, guid: e2a26c525b3887f45a1ace6033530696, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AtapSumur
+    second: {fileID: 2100000, guid: 6b497ac67524a344b9ccbbaf9da80cf8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kaca
+    second: {fileID: 2100000, guid: e8bb67bb73bb5094991bb36a991d1450, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pilar
+    second: {fileID: 2100000, guid: 1f767286b47623c4a88e4d0709cb92f1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pintu & Jendela
+    second: {fileID: 2100000, guid: 7851e5b86f2a90e489e6eba77e5ea0ae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rumah
+    second: {fileID: 2100000, guid: bae7ce3bcd327b94c9feea022769eee7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Sumur
+    second: {fileID: 2100000, guid: 3d108bd10ad166742be442f1f85d49d3, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
