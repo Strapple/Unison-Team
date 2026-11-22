@@ -11,8 +11,9 @@ public class PlayerMovement : MonoBehaviour
     [Header("Gravity")]
     public float gravity;
 
-    [Header("Audio")]
-    public AudioSource stepAudio; // <-- TAMBAHAN: Tarik AudioSource karakter ke sini
+    [Header("Audio & VFX")]
+    public AudioSource stepAudio;
+    public ParticleSystem runSmoke;
 
     [HideInInspector] public bool canMove = true;
 
@@ -80,6 +81,18 @@ public class PlayerMovement : MonoBehaviour
             else
             {
                 if (stepAudio.isPlaying) stepAudio.Stop();
+            }
+        }
+
+        if (runSmoke != null)
+        {
+            if (moveDirection != Vector3.zero && isRunning && controller.isGrounded && canMove)
+            {
+                if (!runSmoke.isPlaying) runSmoke.Play();
+            }
+            else
+            {
+                if (runSmoke.isPlaying) runSmoke.Stop();
             }
         }
     }

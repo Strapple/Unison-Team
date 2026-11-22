@@ -19,6 +19,9 @@ public class TruckWaypoint : MonoBehaviour
     [Header("Event Pemicu")]
     public UnityEvent onTruckFinished;
 
+    [Header("VFX")]
+    public ParticleSystem exhaustSmoke;
+
     private float currentMoveSpeed;
     private Transform[] currentRoute;
 
@@ -59,6 +62,7 @@ public class TruckWaypoint : MonoBehaviour
 
         // MAIN KAN SFX MESIN TRUK
         if (engineAudio != null) engineAudio.Play();
+        if (exhaustSmoke != null) exhaustSmoke.Play();
 
         StartCoroutine(MoveTruckRoutine());
     }
@@ -69,8 +73,10 @@ public class TruckWaypoint : MonoBehaviour
             yield return StartCoroutine(MoveToWaypoint(currentRoute[i]));
 
         Debug.Log("Truk sampai di desa. Menurunkan barang...");
+        if (exhaustSmoke != null) exhaustSmoke.Stop();
         yield return new WaitForSeconds(waitAtDestination);
 
+        if (exhaustSmoke != null) exhaustSmoke.Play();
         for (int i = currentRoute.Length - 1; i >= 0; i--)
             yield return StartCoroutine(MoveToWaypoint(currentRoute[i]));
 
@@ -78,6 +84,7 @@ public class TruckWaypoint : MonoBehaviour
 
         // MATIKAN SFX MESIN TRUK
         if (engineAudio != null) engineAudio.Stop();
+        if (exhaustSmoke != null) exhaustSmoke.Stop();
 
         onTruckFinished?.Invoke();
         gameObject.SetActive(false);
