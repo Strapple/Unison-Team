@@ -1156,6 +1156,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 1437329449}
@@ -1979,6 +1983,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 15844749}
@@ -2233,7 +2241,7 @@ GameObject:
   - component: {fileID: 301708216}
   m_Layer: 0
   m_Name: Truck
-  m_TagString: Untagged
+  m_TagString: Truck
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -3318,6 +3326,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 1685812922}
@@ -5993,6 +6005,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 939224252}
@@ -6238,6 +6254,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 2137533817}
@@ -7157,6 +7177,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 1923628756}
@@ -11839,6 +11863,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 461498797}
@@ -15463,6 +15491,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 1464151086}
@@ -15568,6 +15600,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 1046505966}
@@ -16178,6 +16214,10 @@ MonoBehaviour:
   walkSpeed: 2
   rotationSpeed: 8
   stoppingTolerance: 0.25
+  truckTag: Truck
+  avoidRadius: 5
+  fleeDistance: 3
+  fleeSpeed: 2
   minIdleTime: 2
   maxIdleTime: 5
   animator: {fileID: 1145717227}
@@ -16674,6 +16714,10 @@ PrefabInstance:
     - target: {fileID: 4283882112324100237, guid: 30f997e1d0a59f048b94cff35e7563ff, type: 3}
       propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4283882112324100237, guid: 30f997e1d0a59f048b94cff35e7563ff, type: 3}
+      propertyPath: m_TagString
+      value: Truck
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -7,21 +7,28 @@ public class NPCWanderAI : MonoBehaviour
     public enum NPCState
     {
         Idle,
-        Walk
+        Walk,
+        Flee
     }
 
     [Header("State Info")]
     [SerializeField] private NPCState currentState = NPCState.Idle;
 
     [Header("Movement Settings")]
-    [SerializeField] private float walkRadius = 10f;
-    [SerializeField] private float walkSpeed = 2.0f;
-    [SerializeField] private float rotationSpeed = 8.0f;
-    [SerializeField] private float stoppingTolerance = 0.25f;
+    [SerializeField] private float walkRadius;
+    [SerializeField] private float walkSpeed;
+    [SerializeField] private float rotationSpeed;
+    [SerializeField] private float stoppingTolerance;
+
+    [Header("Truck Avoidance (Tanpa Collider)")]
+    [SerializeField] private string truckTag = "Truck";
+    [SerializeField] private float avoidRadius;
+    [SerializeField] private float fleeDistance;
+    [SerializeField] private float fleeSpeed;
 
     [Header("Idle Timer Settings")]
-    [SerializeField] private float minIdleTime = 2f;
-    [SerializeField] private float maxIdleTime = 5f;
+    [SerializeField] private float minIdleTime;
+    [SerializeField] private float maxIdleTime;
 
     [Header("Animator Setup")]
     [SerializeField] private Animator animator;
@@ -31,6 +38,9 @@ public class NPCWanderAI : MonoBehaviour
     private NavMeshAgent agent;
     private float idleTimer;
     private float currentIdleDuration;
+
+    private float checkTruckTimer;
+    private const float CHECK_INTERVAL = 0.15f;
 
     private void Awake()
     {
@@ -53,6 +63,14 @@ public class NPCWanderAI : MonoBehaviour
 
     private void Update()
     {
+        // Cek keberadaan truk secara berkala
+        checkTruckTimer += Time.deltaTime;
+        if (checkTruckTimer >= CHECK_INTERVAL)
+        {
+            checkTruckTimer = 0f;
+            CheckForNearbyTruck();
+        }
+
         switch (currentState)
         {
             case NPCState.Idle:
@@ -62,12 +80,83 @@ public class NPCWanderAI : MonoBehaviour
             case NPCState.Walk:
                 UpdateWalkState();
                 break;
+
+            case NPCState.Flee:
+                UpdateFleeState();
+                break;
+        }
+    }
+
+    private void CheckForNearbyTruck()
+    {
+        GameObject[] trucks = GameObject.FindGameObjectsWithTag(truckTag);
+        Transform closestTruck = null;
+        float closestSqrDist = avoidRadius * avoidRadius;
+
+        foreach (GameObject truck in trucks)
+        {
+            if (!truck.activeInHierarchy) continue;
+
+            float sqrDist = (truck.transform.position - transform.position).sqrMagnitude;
+            if (sqrDist < closestSqrDist)
+            {
+                closestSqrDist = sqrDist;
+                closestTruck = truck.transform;
+            }
+        }
+
+        if (closestTruck != null)
+        {
+            EnterFleeState(closestTruck.position);
+        }
+    }
+
+    private void EnterFleeState(Vector3 threatPosition)
+    {
+        Vector3 fleeDir = (transform.position - threatPosition);
+        fleeDir.y = 0f;
+
+        if (fleeDir.sqrMagnitude < 0.001f)
+        {
+            fleeDir = Random.insideUnitSphere;
+            fleeDir.y = 0f;
+        }
+        fleeDir.Normalize();
+
+        float randomAngle = Random.Range(-35f, 35f);
+        fleeDir = Quaternion.Euler(0f, randomAngle, 0f) * fleeDir;
+
+        Vector3 targetFleePos = transform.position + fleeDir * fleeDistance;
+
+        if (NavMesh.SamplePosition(targetFleePos, out NavMeshHit hit, fleeDistance, NavMesh.AllAreas))
+        {
+            currentState = NPCState.Flee;
+            agent.speed = fleeSpeed;
+            agent.isStopped = false;
+            agent.SetDestination(hit.position);
+            SetWalkAnimation(true);
+        }
+    }
+
+    private void UpdateFleeState()
+    {
+        bool isActuallyMoving = agent.velocity.sqrMagnitude > 0.05f;
+        SetWalkAnimation(isActuallyMoving);
+
+        if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + stoppingTolerance)
+        {
+            if (!agent.hasPath || agent.velocity.sqrMagnitude < 0.01f)
+            {
+                agent.speed = walkSpeed;
+                EnterIdleState();
+            }
         }
     }
 
     private void EnterIdleState()
     {
         currentState = NPCState.Idle;
+        agent.speed = walkSpeed;
         agent.isStopped = true;
         agent.ResetPath();
 
@@ -91,6 +180,7 @@ public class NPCWanderAI : MonoBehaviour
         if (TryGetRandomNavMeshPoint(transform.position, walkRadius, out Vector3 targetPos))
         {
             currentState = NPCState.Walk;
+            agent.speed = walkSpeed;
             agent.isStopped = false;
             agent.SetDestination(targetPos);
 
@@ -145,5 +235,8 @@ public class NPCWanderAI : MonoBehaviour
     {
         Gizmos.color = new Color(0.4f, 0.9f, 0.6f, 0.5f);
         Gizmos.DrawWireSphere(transform.position, walkRadius);
+
+        Gizmos.color = new Color(1f, 0.3f, 0.3f, 0.6f);
+        Gizmos.DrawWireSphere(transform.position, avoidRadius);
     }
 }
