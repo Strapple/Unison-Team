@@ -15,22 +15,22 @@ public class QuestPopupManager : MonoBehaviour
     public CameraController cameraController;
 
     [Header("Selected Items Box")]
-    public GameObject boxBeras;
-    public Text txtBoxBeras;
-    public GameObject boxObat;
-    public Text txtBoxObat;
+    public GameObject boxPangan;
+    public Text txtBoxPangan;
+    public GameObject boxBangunan;
+    public Text txtBoxBangunan;
 
     [Header("Audio SFX")]
-    public SFXPlayer sfxSenang; // <-- TAMBAHAN
-    public SFXPlayer sfxSedih;  // <-- TAMBAHAN
+    public SFXPlayer sfxSenang;
+    public SFXPlayer sfxSedih;
 
     [Header("References")]
     public TruckWaypoint truckWaypoint;
 
     private MissionData currentMission;
     private QuestMarker activeMarker;
-    private int countBeras = 0;
-    private int countObat = 0;
+    private int countPangan = 0;
+    private int countBangunan = 0;
 
     void Awake()
     {
@@ -41,8 +41,8 @@ public class QuestPopupManager : MonoBehaviour
     void Start()
     {
         popupPanel.SetActive(false);
-        if (boxBeras != null) boxBeras.SetActive(false);
-        if (boxObat != null) boxObat.SetActive(false);
+        if (boxPangan != null) boxPangan.SetActive(false);
+        if (boxBangunan != null) boxBangunan.SetActive(false);
     }
 
     public void OpenPopup()
@@ -55,10 +55,10 @@ public class QuestPopupManager : MonoBehaviour
             return;
         }
 
-        countBeras = 0;
-        countObat = 0;
-        if (boxBeras != null) boxBeras.SetActive(false);
-        if (boxObat != null) boxObat.SetActive(false);
+        countPangan = 0;
+        countBangunan = 0;
+        if (boxPangan != null) boxPangan.SetActive(false);
+        if (boxBangunan != null) boxBangunan.SetActive(false);
 
         ItemCardUI[] allCards = Resources.FindObjectsOfTypeAll<ItemCardUI>();
         foreach (var card in allCards) card.ResetAmount();
@@ -93,8 +93,8 @@ public class QuestPopupManager : MonoBehaviour
 
     public void OnItemAmountChanged(string itemName, int amountChange)
     {
-        if (itemName == "Beras") countBeras += amountChange;
-        if (itemName == "Obat") countObat += amountChange;
+        if (itemName == "Pangan") countPangan += amountChange;
+        if (itemName == "Bangunan") countBangunan += amountChange;
 
         UpdateUI();
         UpdateSelectedItemBoxes();
@@ -102,43 +102,42 @@ public class QuestPopupManager : MonoBehaviour
 
     void UpdateSelectedItemBoxes()
     {
-        if (boxBeras != null && txtBoxBeras != null)
+        if (boxPangan != null && txtBoxPangan != null)
         {
-            boxBeras.SetActive(countBeras > 0);
-            if (countBeras > 0) txtBoxBeras.text = countBeras.ToString();
+            boxPangan.SetActive(countPangan > 0);
+            if (countPangan > 0) txtBoxPangan.text = countPangan.ToString();
         }
 
-        if (boxObat != null && txtBoxObat != null)
+        if (boxBangunan != null && txtBoxBangunan != null)
         {
-            boxObat.SetActive(countObat > 0);
-            if (countObat > 0) txtBoxObat.text = countObat.ToString();
+            boxBangunan.SetActive(countBangunan > 0);
+            if (countBangunan > 0) txtBoxBangunan.text = countBangunan.ToString();
         }
     }
 
     void UpdateUI()
     {
-        if (costText != null) costText.text = $"Total Dikirim: {countBeras + countObat}";
-        bool isSomethingSelected = (countBeras > 0 || countObat > 0);
+        if (costText != null) costText.text = $"Total Dikirim: {countPangan + countBangunan}";
+        bool isSomethingSelected = (countPangan > 0 || countBangunan > 0);
         if (kirimButton != null) kirimButton.interactable = isSomethingSelected;
     }
 
     public void OnKirimClicked()
     {
-        if (countBeras > 0) GameManager.Instance.RemoveItem("Beras", countBeras);
-        if (countObat > 0) GameManager.Instance.RemoveItem("Obat", countObat);
+        if (countPangan > 0) GameManager.Instance.RemoveItem("Pangan", countPangan);
+        if (countBangunan > 0) GameManager.Instance.RemoveItem("Bangunan", countBangunan);
 
         bool isCorrect = false;
-        if (currentMission.correctItemName == "Beras")
-            isCorrect = (countBeras == currentMission.correctAmount && countObat == 0);
-        else if (currentMission.correctItemName == "Obat")
-            isCorrect = (countObat == currentMission.correctAmount && countBeras == 0);
+        if (currentMission.correctItemName == "Pangan")
+            isCorrect = (countPangan == currentMission.correctAmount && countBangunan == 0);
+        else if (currentMission.correctItemName == "Bangunan")
+            isCorrect = (countBangunan == currentMission.correctAmount && countPangan == 0);
 
         GameManager.Instance.ProcessMissionOutcome(isCorrect);
 
         if (isCorrect && logText != null) logText.text = "Warga: 'Terima kasih banyak! Bantuanmu sangat tepat.'";
         else if (!isCorrect && logText != null) logText.text = "Warga: 'Ini bukan yang kami butuhkan...' (Trust -10%)";
 
-        // MAIN KAN SFX BERDASARKAN HASIL
         if (isCorrect)
         {
             if (sfxSenang != null) sfxSenang.PlaySFX();

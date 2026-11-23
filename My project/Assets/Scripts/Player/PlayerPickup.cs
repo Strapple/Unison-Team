@@ -4,12 +4,12 @@ public class PlayerPickup : MonoBehaviour
 {
     [Header("Visual Ikon (Di Atas Kepala)")]
     public SpriteRenderer iconRenderer;
-    public Sprite spriteBeras;
-    public Sprite spriteObat;
+    public Sprite spritePangan;
+    public Sprite spriteBangunan;
 
     [Header("Audio SFX")]
-    public SFXPlayer sfxAmbil; // <-- TAMBAHAN
-    public SFXPlayer sfxKasir; // <-- TAMBAHAN
+    public SFXPlayer sfxAmbil;
+    public SFXPlayer sfxKasir;
 
     private bool isCarrying = false;
     private string carriedItemType = "";
@@ -23,8 +23,9 @@ public class PlayerPickup : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.name == "Krat_Beras" && !isCarrying) PickUpItem("Beras", spriteBeras);
-        else if (other.gameObject.name == "Krat_Obat" && !isCarrying) PickUpItem("Obat", spriteObat);
+        // GANTI NAMA OBJEK KRAT DI UNITY MENJADI "Krat_Pangan" DAN "Krat_Bangunan"
+        if (other.gameObject.name == "Krat_Pangan" && !isCarrying) PickUpItem("Pangan", spritePangan);
+        else if (other.gameObject.name == "Krat_Bangunan" && !isCarrying) PickUpItem("Bangunan", spriteBangunan);
 
         if (other.gameObject.name == "Kasir_Area" && isCarrying) DropItem();
     }
@@ -42,9 +43,7 @@ public class PlayerPickup : MonoBehaviour
             iconRenderer.gameObject.SetActive(true);
         }
 
-        // MAIN KAN SFX AMBIL
         if (sfxAmbil != null) sfxAmbil.PlaySFX();
-
         Debug.Log("Mengambil: " + itemType);
     }
 
@@ -58,9 +57,7 @@ public class PlayerPickup : MonoBehaviour
         MiniGameManager.Instance.AddItemToReceipt(carriedItemType);
         carriedItemType = "";
 
-        // MAIN KAN SFX KASIR
         if (sfxKasir != null) sfxKasir.PlaySFX();
-
         Debug.Log("Menaruh di Kasir");
     }
 }

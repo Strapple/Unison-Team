@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Mission_2_Start
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
   missionTitle: LAPER MBG
-  description: LAPERRR POKOKNYA
+  description: Warga Kelaperan
   missionImage: {fileID: 21300000, guid: 83fe07aecbdc6f844877bbd227721825, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
-  hargaBeras: 10
-  hargaObat: 25
+  hargaPangan: 10
+  hargaBangunan: 25
   rewardTrust: 20
   profitUang: 100
-  correctItemName: Beras
+  correctItemName: Pangan
   correctAmount: 3

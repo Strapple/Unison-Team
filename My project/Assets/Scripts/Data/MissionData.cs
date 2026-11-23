@@ -13,14 +13,14 @@ public class MissionData : ScriptableObject
     public string locationDesc = "Tanda Danger di Peta";
 
     [Header("Harga Satuan Barang")]
-    public int hargaBeras = 10;
-    public int hargaObat = 25;
+    public int hargaPangan = 10;
+    public int hargaBangunan = 25;
 
     [Header("Reward")]
     public int rewardTrust = 20;
     public int profitUang = 50;
 
     [Header("Kunci Jawaban (Puzzle)")]
-    public string correctItemName = "Obat";
+    public string correctItemName = "Pangan"; // Isi dengan "Pangan" atau "Bangunan"
     public int correctAmount = 3;
 }

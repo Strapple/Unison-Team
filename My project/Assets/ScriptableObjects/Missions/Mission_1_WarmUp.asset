@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
   m_Name: Mission_1_WarmUp
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: Bantuan Darurat Wabah
-  description: Desa terancam wabah penyakit. Tolong kirimkan bantuan medis segera.
-  missionImage: {fileID: 21300000, guid: 635bcd949163d1742a76eb40c5908caa, type: 3}
+  missionTitle: Banjir Bandang
+  description: Desa terancam kerusakan. Tolong kirimkan bantuan bahan bangunan segera.
+  missionImage: {fileID: 21300000, guid: 16c041910376cb447bd332e44c8f376c, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
-  hargaBeras: 10
-  hargaObat: 25
+  hargaPangan: 10
+  hargaBangunan: 25
   rewardTrust: 20
   profitUang: 50
-  correctItemName: Obat
+  correctItemName: Bangunan
   correctAmount: 3

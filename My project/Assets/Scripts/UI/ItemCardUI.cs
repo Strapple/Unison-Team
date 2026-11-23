@@ -3,19 +3,17 @@ using UnityEngine.EventSystems;
 
 public class ItemCardUI : MonoBehaviour, IPointerClickHandler
 {
-    public string itemName;
+    public string itemName; // Isi dengan "Pangan" atau "Bangunan"
     public int currentAmount = 0;
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        // Cek stok dari GameManager
         int availableStock = 0;
-        if (itemName == "Beras") availableStock = GameManager.Instance.inventoryBeras;
-        else if (itemName == "Obat") availableStock = GameManager.Instance.inventoryObat;
+        if (itemName == "Pangan") availableStock = GameManager.Instance.inventoryPangan;
+        else if (itemName == "Bangunan") availableStock = GameManager.Instance.inventoryBangunan;
 
         if (eventData.button == PointerEventData.InputButton.Left)
         {
-            // Klik Kiri: Tambah (selama stok masih ada)
             if (currentAmount < availableStock)
             {
                 currentAmount++;
@@ -24,7 +22,6 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
         }
         else if (eventData.button == PointerEventData.InputButton.Right)
         {
-            // Klik Kanan: Kurangi
             if (currentAmount > 0)
             {
                 currentAmount--;

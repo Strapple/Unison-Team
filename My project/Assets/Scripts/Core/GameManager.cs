@@ -11,8 +11,8 @@ public class GameManager : MonoBehaviour
     public int currentDay = 1;
 
     [Header("Inventory (Gudang Barang)")]
-    public int inventoryBeras = 0;
-    public int inventoryObat = 0;
+    public int inventoryPangan = 0;
+    public int inventoryBangunan = 0;
 
     [Header("Summary Data")]
     public int lastMissionCost = 0;
@@ -29,7 +29,6 @@ public class GameManager : MonoBehaviour
 
     void Awake()
     {
-        // Singleton pattern agar tidak hancur saat pindah scene
         if (Instance == null)
         {
             Instance = this;
@@ -41,22 +40,16 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Fungsi baru untuk lanjut ke hari berikutnya
     public void AdvanceToNextDay()
     {
         currentDay++;
-
-        // Reset data harian (tapi Uang dan Inventory TETAP)
         dailyMissions.Clear();
         currentMissionIndex = 0;
         lastMissionCost = 0;
         lastMissionProfit = 0;
         lastMissionTrustGained = 0;
         bonusDonasi = 0;
-
-        // Matikan semua tanda seru dari hari sebelumnya
         DeactivateAllMarkers();
-
         Debug.Log("Selamat datang di Hari ke-" + currentDay);
     }
 
@@ -76,8 +69,6 @@ public class GameManager : MonoBehaviour
     {
         dailyMissions = new List<MissionData>(missions);
         currentMissionIndex = 0;
-
-        // Matikan semua dulu, baru nyalakan yang aktif
         DeactivateAllMarkers();
         ActivateMarkerForMission(GetCurrentMission());
     }
@@ -92,14 +83,20 @@ public class GameManager : MonoBehaviour
         if (isCorrect)
         {
             lastMissionProfit += current.profitUang;
-            lastMissionTrustGained += current.rewardTrust;
-            currentTrust += current.rewardTrust;
+
+            // Logika Trust dibatasi 100
+            int targetTrust = current.rewardTrust;
+            int actualGain = Mathf.Min(targetTrust, 100 - currentTrust);
+
+            lastMissionTrustGained += actualGain;
+            AddTrust(targetTrust);
+
             currentMoney += current.profitUang;
         }
         else
         {
             lastMissionTrustGained -= 10;
-            currentTrust -= 10;
+            AddTrust(-10);
         }
 
         currentMissionIndex++;
@@ -124,32 +121,38 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // FUNGSI BARU: Mematikan semua tanda seru
     private void DeactivateAllMarkers()
     {
         QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
         foreach (QuestMarker marker in allMarkers)
         {
+            marker.ResetMarker();
             marker.gameObject.SetActive(false);
         }
     }
 
     public void AddItem(string itemName, int amount)
     {
-        if (itemName.Contains("Beras")) inventoryBeras += amount;
-        else if (itemName.Contains("Obat")) inventoryObat += amount;
+        if (itemName.Contains("Pangan")) inventoryPangan += amount;
+        else if (itemName.Contains("Bangunan")) inventoryBangunan += amount;
     }
 
     public bool RemoveItem(string itemName, int amount)
     {
-        if (itemName.Contains("Beras"))
+        if (itemName.Contains("Pangan"))
         {
-            if (inventoryBeras >= amount) { inventoryBeras -= amount; return true; }
+            if (inventoryPangan >= amount) { inventoryPangan -= amount; return true; }
         }
-        else if (itemName.Contains("Obat"))
+        else if (itemName.Contains("Bangunan"))
         {
-            if (inventoryObat >= amount) { inventoryObat -= amount; return true; }
+            if (inventoryBangunan >= amount) { inventoryBangunan -= amount; return true; }
         }
         return false;
+    }
+
+    // Fungsi pembatas Trust (Maksimal 100, Minimal 0)
+    public void AddTrust(int amount)
+    {
+        currentTrust = Mathf.Clamp(currentTrust + amount, 0, 100);
     }
 }

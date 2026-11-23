@@ -25,8 +25,8 @@ public class MiniGameManager : MonoBehaviour
     public Button btnBuy;
     public Button btnNext;
 
-    private int receiptBeras = 0;
-    private int receiptObat = 0;
+    private int receiptPangan = 0;
+    private int receiptBangunan = 0;
     private bool isPaid = false;
 
     void Awake()
@@ -44,8 +44,8 @@ public class MiniGameManager : MonoBehaviour
 
     public void StartMiniGame()
     {
-        receiptBeras = 0;
-        receiptObat = 0;
+        receiptPangan = 0;
+        receiptBangunan = 0;
         isPaid = false;
 
         UpdateShopUI();
@@ -72,8 +72,8 @@ public class MiniGameManager : MonoBehaviour
     public void AddItemToReceipt(string itemName)
     {
         if (isPaid) return;
-        if (itemName.Contains("Beras")) receiptBeras++;
-        else if (itemName.Contains("Obat")) receiptObat++;
+        if (itemName.Contains("Pangan")) receiptPangan++;
+        else if (itemName.Contains("Bangunan")) receiptBangunan++;
         UpdateShopUI();
     }
 
@@ -83,51 +83,48 @@ public class MiniGameManager : MonoBehaviour
         string receiptText = "STRUK BELANJA:\n";
         int totalCost = 0;
 
-        // Ambil misi pertama untuk referensi harga (asumsi harga sama untuk semua misi)
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
 
         if (currentMission != null)
         {
-            if (receiptBeras > 0)
+            if (receiptPangan > 0)
             {
-                int harga = currentMission.hargaBeras;
-                receiptText += $"- Beras x{receiptBeras} = ${harga * receiptBeras}\n";
-                totalCost += (receiptBeras * harga);
+                int harga = currentMission.hargaPangan;
+                receiptText += $"- Pangan x{receiptPangan} = ${harga * receiptPangan}\n";
+                totalCost += (receiptPangan * harga);
             }
 
-            if (receiptObat > 0)
+            if (receiptBangunan > 0)
             {
-                int harga = currentMission.hargaObat;
-                receiptText += $"- Obat x{receiptObat} = ${harga * receiptObat}\n";
-                totalCost += (receiptObat * harga);
+                int harga = currentMission.hargaBangunan;
+                receiptText += $"- Bangunan x{receiptBangunan} = ${harga * receiptBangunan}\n";
+                totalCost += (receiptBangunan * harga);
             }
         }
 
-        if (receiptBeras == 0 && receiptObat == 0) receiptText += "(Kosong)";
+        if (receiptPangan == 0 && receiptBangunan == 0) receiptText += "(Kosong)";
         if (txtReceipt != null) txtReceipt.text = receiptText;
         if (txtTotalCost != null) txtTotalCost.text = $"Total: ${totalCost}";
     }
 
     public void OnBuyClicked()
     {
-        if (receiptBeras == 0 && receiptObat == 0) return;
+        if (receiptPangan == 0 && receiptBangunan == 0) return;
 
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
         if (currentMission == null) return;
 
-        int totalCost = (receiptBeras * currentMission.hargaBeras) +
-                        (receiptObat * currentMission.hargaObat);
+        int totalCost = (receiptPangan * currentMission.hargaPangan) +
+                        (receiptBangunan * currentMission.hargaBangunan);
 
         if (GameManager.Instance.currentMoney >= totalCost)
         {
             isPaid = true;
             GameManager.Instance.currentMoney -= totalCost;
-
-            // Catat biaya belanja (ditambahkan ke Summary)
             GameManager.Instance.lastMissionCost += totalCost;
 
-            GameManager.Instance.AddItem("Beras", receiptBeras);
-            GameManager.Instance.AddItem("Obat", receiptObat);
+            GameManager.Instance.AddItem("Pangan", receiptPangan);
+            GameManager.Instance.AddItem("Bangunan", receiptBangunan);
 
             UpdateShopUI();
             if (btnBuy != null) btnBuy.gameObject.SetActive(false);

@@ -47,7 +47,9 @@ public class ReportManager : MonoBehaviour
         txtType.text = $"Jenis: {mission.missionType}";
         txtLocation.text = $"Lokasi: {mission.locationDesc}";
 
-        int estReward = mission.profitUang + (mission.correctAmount * mission.hargaBeras);
+        // --- BAGIAN YANG DIUBAH ---
+        // Menggunakan hargaPangan (karena sistem kita sekarang memakai Pangan/Bangunan)
+        int estReward = mission.profitUang + (mission.correctAmount * mission.hargaPangan);
         txtReward.text = $"REWARD: +${estReward} & {mission.rewardTrust}% Trust";
 
         reportPopupPanel.SetActive(true);

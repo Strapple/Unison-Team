@@ -7,7 +7,7 @@ public class QuestMarker : MonoBehaviour
     public MissionData missionToComplete;
 
     [Header("Rute Truk Spesifik Desa Ini")]
-    public Transform[] missionWaypoints; // <-- TAMBAHKAN INI
+    public Transform[] missionWaypoints;
 
     [Header("Visual Marker")]
     public GameObject visualExclamation;
@@ -27,7 +27,18 @@ public class QuestMarker : MonoBehaviour
     {
         if (visualExclamation != null) visualExclamation.SetActive(false);
         if (visualCheckmark != null) visualCheckmark.SetActive(true);
+
         yield return new WaitForSeconds(2f);
+
         gameObject.SetActive(false);
+    }
+
+    // Fungsi untuk mengembalikan tampilan ke tanda seru dan mematikan ceklis
+    public void ResetMarker()
+    {
+        StopAllCoroutines();
+
+        if (visualExclamation != null) visualExclamation.SetActive(true);
+        if (visualCheckmark != null) visualCheckmark.SetActive(false);
     }
 }
