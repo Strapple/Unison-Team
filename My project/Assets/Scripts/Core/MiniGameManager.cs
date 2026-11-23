@@ -157,5 +157,11 @@ public class MiniGameManager : MonoBehaviour
 
         HUDManager hud = FindObjectOfType<HUDManager>();
         if (hud != null) hud.UpdateHUD();
+
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>();
+        if (timer != null && GameManager.Instance.dailyMissions.Count > 0)
+        {
+            timer.StartAllTimers(GameManager.Instance.dailyMissions);
+        }
     }
 }

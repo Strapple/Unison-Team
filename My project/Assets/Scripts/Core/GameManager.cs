@@ -83,14 +83,11 @@ public class GameManager : MonoBehaviour
         if (isCorrect)
         {
             lastMissionProfit += current.profitUang;
-
-            // Logika Trust dibatasi 100
             int targetTrust = current.rewardTrust;
             int actualGain = Mathf.Min(targetTrust, 100 - currentTrust);
 
             lastMissionTrustGained += actualGain;
             AddTrust(targetTrust);
-
             currentMoney += current.profitUang;
         }
         else
@@ -150,9 +147,45 @@ public class GameManager : MonoBehaviour
         return false;
     }
 
-    // Fungsi pembatas Trust (Maksimal 100, Minimal 0)
     public void AddTrust(int amount)
     {
         currentTrust = Mathf.Clamp(currentTrust + amount, 0, 100);
+    }
+
+    // Fungsi khusus untuk multi-misi gagal
+    public void FailSpecificMission(MissionData failedMission)
+    {
+        Debug.Log("Misi Gagal karena waktu habis: " + failedMission.missionTitle);
+
+        lastMissionTrustGained -= 20;
+        AddTrust(-20);
+
+        QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
+        foreach (QuestMarker marker in allMarkers)
+        {
+            if (marker.missionToComplete == failedMission && marker.gameObject.activeInHierarchy)
+            {
+                marker.gameObject.SetActive(false);
+                break;
+            }
+        }
+
+        QuestPopupManager questPopup = FindFirstObjectByType<QuestPopupManager>();
+        if (questPopup != null && questPopup.logText != null)
+        {
+            questPopup.logText.text = $"Warga: 'Misi {failedMission.missionTitle} gagal karena telat!' (Trust -20%)";
+        }
+
+        // Hapus dari antrean
+        dailyMissions.Remove(failedMission);
+        if (currentMissionIndex >= dailyMissions.Count)
+            currentMissionIndex = Mathf.Max(0, dailyMissions.Count - 1);
+
+        HUDManager hud = FindFirstObjectByType<HUDManager>();
+        if (hud != null)
+        {
+            hud.UpdateHUD();
+            hud.CheckEndDayCondition();
+        }
     }
 }

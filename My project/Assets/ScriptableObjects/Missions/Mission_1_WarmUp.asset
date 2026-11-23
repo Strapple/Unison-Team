@@ -23,3 +23,4 @@ MonoBehaviour:
   profitUang: 50
   correctItemName: Bangunan
   correctAmount: 3
+  timeLimitInSeconds: 15

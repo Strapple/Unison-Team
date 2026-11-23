@@ -170,6 +170,13 @@ public class QuestPopupManager : MonoBehaviour
             else
                 truckWaypoint.StartDelivery(null);
         }
+
+        // TAMBAHKAN INI: Hentikan timer khusus untuk misi ini saja
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>();
+        if (timer != null && currentMission != null)
+        {
+            timer.StopSpecificTimer(currentMission);
+        }
     }
 
     public void OnBatalkanClicked()

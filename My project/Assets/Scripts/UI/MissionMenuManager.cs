@@ -4,6 +4,14 @@ using System.Collections.Generic;
 
 public class MissionMenuManager : MonoBehaviour
 {
+    // Kelas bantuan untuk mengelompokkan misi per hari
+    [System.Serializable]
+    public class DayConfig
+    {
+        public string dayName; // Misal: "Day 1"
+        public List<MissionData> missions; // Daftar misi untuk hari ini
+    }
+
     [Header("UI Menu References")]
     public GameObject missionListPanel;
     public GameObject missionDetailPanel;
@@ -24,20 +32,17 @@ public class MissionMenuManager : MonoBehaviour
     public Button btnPrevMission;
     public Button btnNextMission;
 
-    [Header("Data Misi (Tarik ScriptableObject ke sini)")]
-    public MissionData missionData1;
-    public MissionData missionData2;
+    [Header("Data Misi (Atur per Hari di sini)")]
+    public List<DayConfig> allDays = new List<DayConfig>();
 
     private List<MissionData> todaysMissions = new List<MissionData>();
     private int currentDetailIndex = 0;
 
     void Start()
     {
-        // Panggil fungsi reset saat game pertama kali dimulai
         ResetToMenu();
     }
 
-    // Fungsi ini menggantikan Start() agar bisa dipanggil dari script Summary
     public void ResetToMenu()
     {
         Debug.Log(">>> MERESET UI KE MENU UTAMA <<<");
@@ -49,31 +54,30 @@ public class MissionMenuManager : MonoBehaviour
         if (environment3D != null) environment3D.SetActive(false);
         if (endDayButton != null) endDayButton.gameObject.SetActive(false);
 
-        // Sembunyikan Summary
         SummaryManager summary = FindObjectOfType<SummaryManager>();
         if (summary != null && summary.summaryPanel != null)
-        {
             summary.summaryPanel.SetActive(false);
-        }
 
         // Susun Misi Berdasarkan Hari
         todaysMissions.Clear();
-        if (GameManager.Instance.currentDay == 1)
+        int dayIndex = GameManager.Instance.currentDay - 1; // Array mulai dari 0
+
+        if (dayIndex >= 0 && dayIndex < allDays.Count)
         {
-            if (missionData1 != null) todaysMissions.Add(missionData1);
+            todaysMissions = new List<MissionData>(allDays[dayIndex].missions);
         }
         else
         {
-            if (missionData1 != null) todaysMissions.Add(missionData1);
-            if (missionData2 != null) todaysMissions.Add(missionData2);
-            else Debug.LogError("MISSION DATA 2 KOSONG DI INSPECTOR!");
+            Debug.LogWarning("Data misi untuk Hari ke-" + GameManager.Instance.currentDay + " belum diatur di Inspector!");
         }
 
-        Debug.Log("HARI INI ADA " + todaysMissions.Count + " MISI.");
+        Debug.Log("HARI INI (" + GameManager.Instance.currentDay + ") ADA " + todaysMissions.Count + " MISI.");
     }
 
     public void OpenDetail()
     {
+        if (todaysMissions.Count == 0) return;
+
         currentDetailIndex = 0;
         missionListPanel.SetActive(false);
         missionDetailPanel.SetActive(true);

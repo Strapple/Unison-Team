@@ -23,4 +23,8 @@ public class MissionData : ScriptableObject
     [Header("Kunci Jawaban (Puzzle)")]
     public string correctItemName = "Pangan"; // Isi dengan "Pangan" atau "Bangunan"
     public int correctAmount = 3;
+
+    [Header("Mission Time Limit")]
+    [Tooltip("Batas waktu dalam detik. Isi 0 jika tidak ada batas waktu.")]
+    public float timeLimitInSeconds = 60f;
 }
