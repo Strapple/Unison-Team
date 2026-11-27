@@ -12,17 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
   m_Name: Mission_4
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: Kekeringan Pangan
-  description: 'Panen padi dan jagung gagal tumbuh
-
-'
+  missionTitle: Covid
+  description: Wabah virus
   missionImage: {fileID: 21300000, guid: fbcfe5efe46e0cd49a86b554c139a1b3, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
   hargaBangunan: 25
+  hargaKesehatan: 30
+  hargaDarurat: 50
   rewardTrust: 20
   profitUang: 100
-  correctItemName: Pangan
-  correctAmount: 3
   timeLimitInSeconds: 60
+  correctItemName: Kesehatan
+  correctAmount: 3

@@ -14,6 +14,7 @@ public class MissionTimer : MonoBehaviour
     private List<MissionData> activeMissions = new List<MissionData>();
 
     private bool isTimerRunning = false;
+    private bool isPaused = false; // <-- TAMBAHAN: Untuk fitur pause
 
     void Start()
     {
@@ -22,7 +23,8 @@ public class MissionTimer : MonoBehaviour
 
     void Update()
     {
-        if (!isTimerRunning) return;
+        // Jika sedang di-pause (di toko), jangan kurangi waktu
+        if (!isTimerRunning || isPaused) return;
 
         bool allFinished = true;
 
@@ -49,17 +51,22 @@ public class MissionTimer : MonoBehaviour
         if (allFinished) isTimerRunning = false;
     }
 
+    // FUNGSI BARU: Untuk Pause / Resume Timer
+    public void PauseAllTimers(bool pause)
+    {
+        isPaused = pause;
+    }
+
     public void StartAllTimers(List<MissionData> missions)
     {
-        foreach (Transform child in contentParent)
-        {
-            Destroy(child.gameObject);
-        }
+        foreach (Transform child in contentParent) Destroy(child.gameObject);
+
         activeSlots.Clear();
         timeRemaining.Clear();
         activeMissions = new List<MissionData>(missions);
 
         isTimerRunning = true;
+        isPaused = false; // Pastikan tidak ter-pause saat mulai
         if (timerContainer != null) timerContainer.SetActive(true);
 
         for (int i = 0; i < missions.Count; i++)
@@ -79,7 +86,6 @@ public class MissionTimer : MonoBehaviour
         }
     }
 
-    // Fungsi untuk menghentikan satu timer spesifik (misal saat misi selesai)
     public void StopSpecificTimer(MissionData finishedMission)
     {
         int index = activeMissions.IndexOf(finishedMission);

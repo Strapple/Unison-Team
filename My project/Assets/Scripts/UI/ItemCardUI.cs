@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 public class ItemCardUI : MonoBehaviour, IPointerClickHandler
 {
-    public string itemName; // Isi dengan "Pangan" atau "Bangunan"
+    public string itemName;
     public int currentAmount = 0;
 
     public void OnPointerClick(PointerEventData eventData)
@@ -11,6 +11,8 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
         int availableStock = 0;
         if (itemName == "Pangan") availableStock = GameManager.Instance.inventoryPangan;
         else if (itemName == "Bangunan") availableStock = GameManager.Instance.inventoryBangunan;
+        else if (itemName == "Kesehatan") availableStock = GameManager.Instance.inventoryKesehatan;
+        else if (itemName == "Darurat") availableStock = GameManager.Instance.inventoryDarurat;
 
         if (eventData.button == PointerEventData.InputButton.Left)
         {

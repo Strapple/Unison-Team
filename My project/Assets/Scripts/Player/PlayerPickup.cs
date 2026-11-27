@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class PlayerPickup : MonoBehaviour
 {
@@ -6,28 +8,95 @@ public class PlayerPickup : MonoBehaviour
     public SpriteRenderer iconRenderer;
     public Sprite spritePangan;
     public Sprite spriteBangunan;
+    public Sprite spriteKesehatan;
+    public Sprite spriteDarurat;
 
     [Header("Audio SFX")]
     public SFXPlayer sfxAmbil;
     public SFXPlayer sfxKasir;
 
+    [Header("UI Prompt")]
+    public GameObject promptPanel;
+    public Text promptText;
+
     private bool isCarrying = false;
     private string carriedItemType = "";
     private Animator anim;
+    private GameObject currentCrate = null;
 
     void Start()
     {
         anim = GetComponentInChildren<Animator>();
         if (iconRenderer != null) iconRenderer.gameObject.SetActive(false);
+        if (promptPanel != null) promptPanel.SetActive(false);
+    }
+
+    void Update()
+    {
+        if (Keyboard.current == null) return;
+
+        UpdatePromptUI();
+
+        if (Keyboard.current.eKey.wasPressedThisFrame && currentCrate != null && !isCarrying)
+        {
+            if (currentCrate.name == "Krat_Pangan") PickUpItem("Pangan", spritePangan);
+            else if (currentCrate.name == "Krat_Bangunan") PickUpItem("Bangunan", spriteBangunan);
+            else if (currentCrate.name == "Krat_Kesehatan") PickUpItem("Kesehatan", spriteKesehatan);
+            else if (currentCrate.name == "Krat_Darurat") PickUpItem("Darurat", spriteDarurat);
+        }
+
+        if (Keyboard.current.fKey.wasPressedThisFrame && isCarrying)
+        {
+            DiscardItem();
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        // GANTI NAMA OBJEK KRAT DI UNITY MENJADI "Krat_Pangan" DAN "Krat_Bangunan"
-        if (other.gameObject.name == "Krat_Pangan" && !isCarrying) PickUpItem("Pangan", spritePangan);
-        else if (other.gameObject.name == "Krat_Bangunan" && !isCarrying) PickUpItem("Bangunan", spriteBangunan);
+        if (other.gameObject.name == "Krat_Pangan" || other.gameObject.name == "Krat_Bangunan" ||
+            other.gameObject.name == "Krat_Kesehatan" || other.gameObject.name == "Krat_Darurat")
+        {
+            currentCrate = other.gameObject;
+        }
 
-        if (other.gameObject.name == "Kasir_Area" && isCarrying) DropItem();
+        if (other.gameObject.name == "Kasir_Area" && isCarrying)
+        {
+            DepositToCashier();
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.gameObject == currentCrate)
+        {
+            currentCrate = null;
+        }
+    }
+
+    void UpdatePromptUI()
+    {
+        if (promptPanel == null || promptText == null) return;
+
+        if (isCarrying)
+        {
+            promptPanel.SetActive(true);
+            promptText.text = $"Klik [F] untuk menyimpan {carriedItemType} kembali";
+        }
+        else if (currentCrate != null)
+        {
+            promptPanel.SetActive(true);
+            string itemName = "";
+            if (currentCrate.name == "Krat_Pangan") itemName = "Pangan";
+            else if (currentCrate.name == "Krat_Bangunan") itemName = "Bangunan";
+            else if (currentCrate.name == "Krat_Kesehatan") itemName = "Kesehatan";
+            else if (currentCrate.name == "Krat_Darurat") itemName = "Darurat";
+
+            promptText.text = $"Klik [E] untuk mengambil {itemName}";
+        }
+        else
+        {
+            promptPanel.SetActive(false);
+        }
     }
 
     void PickUpItem(string itemType, Sprite itemSprite)
@@ -36,21 +105,17 @@ public class PlayerPickup : MonoBehaviour
         carriedItemType = itemType;
 
         if (anim != null) anim.SetBool("isBawaBarang", true);
-
         if (iconRenderer != null && itemSprite != null)
         {
             iconRenderer.sprite = itemSprite;
             iconRenderer.gameObject.SetActive(true);
         }
-
         if (sfxAmbil != null) sfxAmbil.PlaySFX();
-        Debug.Log("Mengambil: " + itemType);
     }
 
-    void DropItem()
+    void DepositToCashier()
     {
         isCarrying = false;
-
         if (anim != null) anim.SetBool("isBawaBarang", false);
         if (iconRenderer != null) iconRenderer.gameObject.SetActive(false);
 
@@ -58,6 +123,16 @@ public class PlayerPickup : MonoBehaviour
         carriedItemType = "";
 
         if (sfxKasir != null) sfxKasir.PlaySFX();
-        Debug.Log("Menaruh di Kasir");
+    }
+
+    void DiscardItem()
+    {
+        isCarrying = false;
+        carriedItemType = "";
+
+        if (anim != null) anim.SetBool("isBawaBarang", false);
+        if (iconRenderer != null) iconRenderer.gameObject.SetActive(false);
+
+        if (sfxAmbil != null) sfxAmbil.PlaySFX();
     }
 }

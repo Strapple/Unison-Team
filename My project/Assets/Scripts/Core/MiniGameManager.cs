@@ -24,10 +24,14 @@ public class MiniGameManager : MonoBehaviour
     public Text txtPlayerMoney;
     public Button btnBuy;
     public Button btnNext;
+    public Button btnCancelShop;
 
     private int receiptPangan = 0;
     private int receiptBangunan = 0;
+    private int receiptKesehatan = 0;
+    private int receiptDarurat = 0;
     private bool isPaid = false;
+    private bool isFromMap = false;
 
     void Awake()
     {
@@ -39,16 +43,28 @@ public class MiniGameManager : MonoBehaviour
     {
         btnBuy.onClick.AddListener(OnBuyClicked);
         btnNext.onClick.AddListener(OnNextClicked);
+        if (btnCancelShop != null) btnCancelShop.onClick.AddListener(OnNextClicked);
         if (miniGameUI != null) miniGameUI.SetActive(false);
+    }
+
+    public void OpenShopFromMap()
+    {
+        isFromMap = true;
+        StartMiniGame();
     }
 
     public void StartMiniGame()
     {
         receiptPangan = 0;
         receiptBangunan = 0;
+        receiptKesehatan = 0;
+        receiptDarurat = 0;
         isPaid = false;
 
         UpdateShopUI();
+
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>();
+        if (timer != null) timer.PauseAllTimers(true);
 
         if (playerMovement != null) playerMovement.canMove = true;
         if (cameraController != null) cameraController.SetPause(true);
@@ -67,6 +83,7 @@ public class MiniGameManager : MonoBehaviour
 
         if (btnBuy != null) btnBuy.gameObject.SetActive(true);
         if (btnNext != null) btnNext.gameObject.SetActive(false);
+        if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(isFromMap);
     }
 
     public void AddItemToReceipt(string itemName)
@@ -74,6 +91,8 @@ public class MiniGameManager : MonoBehaviour
         if (isPaid) return;
         if (itemName.Contains("Pangan")) receiptPangan++;
         else if (itemName.Contains("Bangunan")) receiptBangunan++;
+        else if (itemName.Contains("Kesehatan")) receiptKesehatan++;
+        else if (itemName.Contains("Darurat")) receiptDarurat++;
         UpdateShopUI();
     }
 
@@ -93,29 +112,44 @@ public class MiniGameManager : MonoBehaviour
                 receiptText += $"- Pangan x{receiptPangan} = ${harga * receiptPangan}\n";
                 totalCost += (receiptPangan * harga);
             }
-
             if (receiptBangunan > 0)
             {
                 int harga = currentMission.hargaBangunan;
                 receiptText += $"- Bangunan x{receiptBangunan} = ${harga * receiptBangunan}\n";
                 totalCost += (receiptBangunan * harga);
             }
+            if (receiptKesehatan > 0)
+            {
+                int harga = currentMission.hargaKesehatan;
+                receiptText += $"- Kesehatan x{receiptKesehatan} = ${harga * receiptKesehatan}\n";
+                totalCost += (receiptKesehatan * harga);
+            }
+            if (receiptDarurat > 0)
+            {
+                int harga = currentMission.hargaDarurat;
+                receiptText += $"- Darurat x{receiptDarurat} = ${harga * receiptDarurat}\n";
+                totalCost += (receiptDarurat * harga);
+            }
         }
 
-        if (receiptPangan == 0 && receiptBangunan == 0) receiptText += "(Kosong)";
+        if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0)
+            receiptText += "(Kosong)";
+
         if (txtReceipt != null) txtReceipt.text = receiptText;
         if (txtTotalCost != null) txtTotalCost.text = $"Total: ${totalCost}";
     }
 
     public void OnBuyClicked()
     {
-        if (receiptPangan == 0 && receiptBangunan == 0) return;
+        if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0) return;
 
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
         if (currentMission == null) return;
 
         int totalCost = (receiptPangan * currentMission.hargaPangan) +
-                        (receiptBangunan * currentMission.hargaBangunan);
+                        (receiptBangunan * currentMission.hargaBangunan) +
+                        (receiptKesehatan * currentMission.hargaKesehatan) +
+                        (receiptDarurat * currentMission.hargaDarurat);
 
         if (GameManager.Instance.currentMoney >= totalCost)
         {
@@ -125,17 +159,20 @@ public class MiniGameManager : MonoBehaviour
 
             GameManager.Instance.AddItem("Pangan", receiptPangan);
             GameManager.Instance.AddItem("Bangunan", receiptBangunan);
+            GameManager.Instance.AddItem("Kesehatan", receiptKesehatan);
+            GameManager.Instance.AddItem("Darurat", receiptDarurat);
 
             UpdateShopUI();
             if (btnBuy != null) btnBuy.gameObject.SetActive(false);
             if (btnNext != null) btnNext.gameObject.SetActive(true);
             if (playerMovement != null) playerMovement.canMove = false;
+            if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(false);
         }
     }
 
     public void OnNextClicked()
     {
-        if (!isPaid) return;
+        if (!isPaid && btnCancelShop != null && !btnCancelShop.gameObject.activeSelf) return;
 
         if (mainCamera != null && mapViewPoint != null)
         {
@@ -159,9 +196,12 @@ public class MiniGameManager : MonoBehaviour
         if (hud != null) hud.UpdateHUD();
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
-        if (timer != null && GameManager.Instance.dailyMissions.Count > 0)
+        if (timer != null) timer.PauseAllTimers(false);
+
+        if (!isFromMap && timer != null && GameManager.Instance.dailyMissions.Count > 0)
         {
             timer.StartAllTimers(GameManager.Instance.dailyMissions);
         }
+        isFromMap = false;
     }
 }

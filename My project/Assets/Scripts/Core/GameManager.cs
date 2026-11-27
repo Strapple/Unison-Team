@@ -13,6 +13,8 @@ public class GameManager : MonoBehaviour
     [Header("Inventory (Gudang Barang)")]
     public int inventoryPangan = 0;
     public int inventoryBangunan = 0;
+    public int inventoryKesehatan = 0;
+    public int inventoryDarurat = 0;
 
     [Header("Summary Data")]
     public int lastMissionCost = 0;
@@ -132,6 +134,8 @@ public class GameManager : MonoBehaviour
     {
         if (itemName.Contains("Pangan")) inventoryPangan += amount;
         else if (itemName.Contains("Bangunan")) inventoryBangunan += amount;
+        else if (itemName.Contains("Kesehatan")) inventoryKesehatan += amount;
+        else if (itemName.Contains("Darurat")) inventoryDarurat += amount;
     }
 
     public bool RemoveItem(string itemName, int amount)
@@ -144,6 +148,14 @@ public class GameManager : MonoBehaviour
         {
             if (inventoryBangunan >= amount) { inventoryBangunan -= amount; return true; }
         }
+        else if (itemName.Contains("Kesehatan"))
+        {
+            if (inventoryKesehatan >= amount) { inventoryKesehatan -= amount; return true; }
+        }
+        else if (itemName.Contains("Darurat"))
+        {
+            if (inventoryDarurat >= amount) { inventoryDarurat -= amount; return true; }
+        }
         return false;
     }
 
@@ -152,7 +164,6 @@ public class GameManager : MonoBehaviour
         currentTrust = Mathf.Clamp(currentTrust + amount, 0, 100);
     }
 
-    // Fungsi khusus untuk multi-misi gagal
     public void FailSpecificMission(MissionData failedMission)
     {
         Debug.Log("Misi Gagal karena waktu habis: " + failedMission.missionTitle);
@@ -176,7 +187,6 @@ public class GameManager : MonoBehaviour
             questPopup.logText.text = $"Warga: 'Misi {failedMission.missionTitle} gagal karena telat!' (Trust -20%)";
         }
 
-        // Hapus dari antrean
         dailyMissions.Remove(failedMission);
         if (currentMissionIndex >= dailyMissions.Count)
             currentMissionIndex = Mathf.Max(0, dailyMissions.Count - 1);

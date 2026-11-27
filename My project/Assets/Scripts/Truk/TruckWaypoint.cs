@@ -14,7 +14,7 @@ public class TruckWaypoint : MonoBehaviour
     public float speedMultiplier = 1f;
 
     [Header("Audio")]
-    public AudioSource engineAudio; // <-- TAMBAHAN
+    public AudioSource engineAudio;
 
     [Header("Event Pemicu")]
     public UnityEvent onTruckFinished;
@@ -24,6 +24,9 @@ public class TruckWaypoint : MonoBehaviour
 
     private float currentMoveSpeed;
     private Transform[] currentRoute;
+
+    // TAMBAHAN: Variabel untuk mengecek apakah truk sedang di jalan
+    [HideInInspector] public bool isDeliveryInProgress = false;
 
     void Start()
     {
@@ -47,6 +50,9 @@ public class TruckWaypoint : MonoBehaviour
 
     public void StartDelivery(Transform[] newWaypoints = null)
     {
+        // TAMBAHAN: Jangan jalan kalau truk sedang dipakai
+        if (isDeliveryInProgress) return;
+
         if (newWaypoints != null && newWaypoints.Length > 0) currentRoute = newWaypoints;
         else currentRoute = waypoints;
 
@@ -56,11 +62,13 @@ public class TruckWaypoint : MonoBehaviour
             return;
         }
 
+        // TAMBAHAN: Set status jadi sibuk
+        isDeliveryInProgress = true;
+
         gameObject.SetActive(true);
         transform.position = currentRoute[0].position;
         currentMoveSpeed = baseMoveSpeed * speedMultiplier;
 
-        // MAIN KAN SFX MESIN TRUK
         if (engineAudio != null) engineAudio.Play();
         if (exhaustSmoke != null) exhaustSmoke.Play();
 
@@ -82,12 +90,14 @@ public class TruckWaypoint : MonoBehaviour
 
         Debug.Log("Truk sampai di kantor dan menghilang.");
 
-        // MATIKAN SFX MESIN TRUK
         if (engineAudio != null) engineAudio.Stop();
         if (exhaustSmoke != null) exhaustSmoke.Stop();
 
         onTruckFinished?.Invoke();
         gameObject.SetActive(false);
+
+        // TAMBAHAN: Set status jadi tidak sibuk (bisa dipakai lagi)
+        isDeliveryInProgress = false;
     }
 
     IEnumerator MoveToWaypoint(Transform targetWaypoint)
