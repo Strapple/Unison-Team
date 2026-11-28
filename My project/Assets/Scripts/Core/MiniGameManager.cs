@@ -98,7 +98,7 @@ public class MiniGameManager : MonoBehaviour
 
     void UpdateShopUI()
     {
-        if (txtPlayerMoney != null) txtPlayerMoney.text = $"Uang: ${GameManager.Instance.currentMoney}";
+        if (txtPlayerMoney != null) txtPlayerMoney.text = $" ${GameManager.Instance.currentMoney}";
         string receiptText = "STRUK BELANJA:\n";
         int totalCost = 0;
 
