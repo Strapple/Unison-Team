@@ -11,9 +11,8 @@ public class PlayerMovement : MonoBehaviour
     [Header("Gravity")]
     public float gravity;
 
-    [Header("Audio & VFX")]
+    [Header("Audio")]
     public AudioSource stepAudio;
-    public ParticleSystem runSmoke;
 
     [HideInInspector] public bool canMove = true;
 
@@ -21,13 +20,12 @@ public class PlayerMovement : MonoBehaviour
     private Animator anim;
     private float verticalVelocity = 0f;
 
+    private bool hasMovedForTutorial = false; // TAMBAHAN TUTORIAL
+
     void Start()
     {
         controller = GetComponent<CharacterController>();
         anim = GetComponentInChildren<Animator>();
-
-        if (controller == null) Debug.LogError("Karakter butuh komponen Character Controller!");
-        if (anim == null) Debug.LogWarning("Animator tidak ditemukan!");
     }
 
     void Update()
@@ -60,6 +58,13 @@ public class PlayerMovement : MonoBehaviour
 
         if (moveDirection != Vector3.zero)
         {
+            // TAMBAHAN TUTORIAL: Saat pemain mulai bergerak
+            if (!hasMovedForTutorial)
+            {
+                hasMovedForTutorial = true;
+                TutorialManager.Instance?.NextStep();
+            }
+
             Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
@@ -71,7 +76,6 @@ public class PlayerMovement : MonoBehaviour
             anim.SetFloat("Speed", animSpeed);
         }
 
-        // LOGIKA SFX LANGKAH KAKI
         if (stepAudio != null)
         {
             if (moveDirection != Vector3.zero && controller.isGrounded && canMove)
@@ -81,18 +85,6 @@ public class PlayerMovement : MonoBehaviour
             else
             {
                 if (stepAudio.isPlaying) stepAudio.Stop();
-            }
-        }
-
-        if (runSmoke != null)
-        {
-            if (moveDirection != Vector3.zero && isRunning && controller.isGrounded && canMove)
-            {
-                if (!runSmoke.isPlaying) runSmoke.Play();
-            }
-            else
-            {
-                if (runSmoke.isPlaying) runSmoke.Stop();
             }
         }
     }

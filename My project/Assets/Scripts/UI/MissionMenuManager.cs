@@ -4,12 +4,11 @@ using System.Collections.Generic;
 
 public class MissionMenuManager : MonoBehaviour
 {
-    // Kelas bantuan untuk mengelompokkan misi per hari
     [System.Serializable]
     public class DayConfig
     {
-        public string dayName; // Misal: "Day 1"
-        public List<MissionData> missions; // Daftar misi untuk hari ini
+        public string dayName;
+        public List<MissionData> missions;
     }
 
     [Header("UI Menu References")]
@@ -58,34 +57,38 @@ public class MissionMenuManager : MonoBehaviour
         if (summary != null && summary.summaryPanel != null)
             summary.summaryPanel.SetActive(false);
 
-        // Susun Misi Berdasarkan Hari
         todaysMissions.Clear();
-        int dayIndex = GameManager.Instance.currentDay - 1; // Array mulai dari 0
+        int dayIndex = GameManager.Instance.currentDay - 1;
 
         if (dayIndex >= 0 && dayIndex < allDays.Count)
         {
             todaysMissions = new List<MissionData>(allDays[dayIndex].missions);
         }
-        else
-        {
-            Debug.LogWarning("Data misi untuk Hari ke-" + GameManager.Instance.currentDay + " belum diatur di Inspector!");
-        }
 
-        Debug.Log("HARI INI (" + GameManager.Instance.currentDay + ") ADA " + todaysMissions.Count + " MISI.");
+        // Panggil tutorial saat masuk menu (jika Day 1)
+        if (GameManager.Instance.currentDay == 1)
+        {
+            TutorialManager.Instance?.StartTutorial();
+        }
     }
 
     public void OpenDetail()
     {
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(0)) return;
         if (todaysMissions.Count == 0) return;
 
         currentDetailIndex = 0;
         missionListPanel.SetActive(false);
         missionDetailPanel.SetActive(true);
         UpdateDetailUI();
+
+        // TAMBAHAN TUTORIAL: Pemain berhasil klik kartu misi
+        TutorialManager.Instance?.NextStep();
     }
 
     public void NextMissionDetail()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
         if (currentDetailIndex < todaysMissions.Count - 1)
         {
             currentDetailIndex++;
@@ -95,6 +98,7 @@ public class MissionMenuManager : MonoBehaviour
 
     public void PrevMissionDetail()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
         if (currentDetailIndex > 0)
         {
             currentDetailIndex--;
@@ -119,12 +123,14 @@ public class MissionMenuManager : MonoBehaviour
 
     public void BackToList()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
         missionDetailPanel.SetActive(false);
         missionListPanel.SetActive(true);
     }
 
     public void StartMission()
     {
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(1)) return;
         canvasMenu.SetActive(false);
         if (environment3D != null) environment3D.SetActive(false);
         if (canvasGameplay != null) canvasGameplay.SetActive(false);
@@ -144,5 +150,8 @@ public class MissionMenuManager : MonoBehaviour
         {
             MiniGameManager.Instance.StartMiniGame();
         }
+
+        // TAMBAHAN TUTORIAL: Pemain berhasil klik Mulai Belanja
+        TutorialManager.Instance?.NextStep();
     }
 }

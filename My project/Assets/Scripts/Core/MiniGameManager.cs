@@ -22,6 +22,7 @@ public class MiniGameManager : MonoBehaviour
     public Text txtReceipt;
     public Text txtTotalCost;
     public Text txtPlayerMoney;
+    public Text txtEstimates; // <-- TAMBAHAN: Teks Kisi-kisi Kebutuhan
     public Button btnBuy;
     public Button btnNext;
     public Button btnCancelShop;
@@ -49,6 +50,7 @@ public class MiniGameManager : MonoBehaviour
 
     public void OpenShopFromMap()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
         isFromMap = true;
         StartMiniGame();
     }
@@ -62,6 +64,7 @@ public class MiniGameManager : MonoBehaviour
         isPaid = false;
 
         UpdateShopUI();
+        UpdateEstimatesUI(); // <-- Panggil fungsi kisi-kisi di sini
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(true);
@@ -84,6 +87,44 @@ public class MiniGameManager : MonoBehaviour
         if (btnBuy != null) btnBuy.gameObject.SetActive(true);
         if (btnNext != null) btnNext.gameObject.SetActive(false);
         if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(isFromMap);
+    }
+
+    // FUNGSI BARU: Untuk merangkum barang yang dibutuhkan hari ini
+    void UpdateEstimatesUI()
+    {
+        if (txtEstimates == null) return;
+
+        // Gunakan HashSet agar jika 2 misi butuh "Pangan", hanya ditulis "Pangan" sekali
+        System.Collections.Generic.HashSet<string> neededItems = new System.Collections.Generic.HashSet<string>();
+
+        // Baca semua misi hari ini
+        foreach (MissionData mission in GameManager.Instance.dailyMissions)
+        {
+            if (!string.IsNullOrEmpty(mission.correctItemName))
+            {
+                neededItems.Add(mission.correctItemName);
+            }
+        }
+
+        // Jika tidak ada misi
+        if (neededItems.Count == 0)
+        {
+            txtEstimates.text = "Estimasi Kebutuhan: -";
+            return;
+        }
+
+        // Gabungkan menjadi satu teks (misal: "Pangan, Kesehatan")
+        string listBarang = string.Join(", ", neededItems);
+        txtEstimates.text = $"<color=yellow>Kebutuhan Hari Ini:\n{listBarang}</color>";
+    }
+
+    public int GetReceiptCount(string itemName)
+    {
+        if (itemName.Contains("Pangan")) return receiptPangan;
+        if (itemName.Contains("Bangunan")) return receiptBangunan;
+        if (itemName.Contains("Kesehatan")) return receiptKesehatan;
+        if (itemName.Contains("Darurat")) return receiptDarurat;
+        return 0;
     }
 
     public void AddItemToReceipt(string itemName)
@@ -141,6 +182,10 @@ public class MiniGameManager : MonoBehaviour
 
     public void OnBuyClicked()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
+        {
+            if (!TutorialManager.Instance.AllowOnlyStep(5) || receiptBangunan < 3) return;
+        }
         if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0) return;
 
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
@@ -167,11 +212,15 @@ public class MiniGameManager : MonoBehaviour
             if (btnNext != null) btnNext.gameObject.SetActive(true);
             if (playerMovement != null) playerMovement.canMove = false;
             if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(false);
+
+            // TAMBAHAN TUTORIAL: Selesai BAYAR -> lanjut ke Step 6 (klik NEXT)
+            TutorialManager.Instance?.NextStep();
         }
     }
 
     public void OnNextClicked()
     {
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(6)) return;
         if (!isPaid && btnCancelShop != null && !btnCancelShop.gameObject.activeSelf) return;
 
         if (mainCamera != null && mapViewPoint != null)
@@ -203,5 +252,8 @@ public class MiniGameManager : MonoBehaviour
             timer.StartAllTimers(GameManager.Instance.dailyMissions);
         }
         isFromMap = false;
+
+        // TAMBAHAN TUTORIAL: Pemain selesai belanja (BAYAR + NEXT) dan kembali ke peta
+        TutorialManager.Instance?.NextStep();
     }
 }

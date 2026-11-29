@@ -9,6 +9,7 @@ public class GameManager : MonoBehaviour
     public int currentMoney = 300;
     public int currentTrust = 50;
     public int currentDay = 1;
+    public bool tutorialCompleted = false;
 
     [Header("Inventory (Gudang Barang)")]
     public int inventoryPangan = 0;

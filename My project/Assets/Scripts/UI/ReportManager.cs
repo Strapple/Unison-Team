@@ -20,6 +20,7 @@ public class ReportManager : MonoBehaviour
 
     public void OpenReportPopup()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
         // Ambil misi yang sedang aktif saat ini
         MissionData mission = GameManager.Instance.GetCurrentMission();
 

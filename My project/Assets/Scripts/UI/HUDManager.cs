@@ -7,7 +7,7 @@ public class HUDManager : MonoBehaviour
     public Text txtMoney;
     public Slider sliderTrust;
     public Text txtTrustPercent;
-    public Text txtDay; // <-- TAMBAHKAN INI (Tarik Teks "DAY 1" ke sini)
+    public Text txtDay;
 
     [Header("Other UI")]
     public Button endDayButton;
@@ -29,18 +29,10 @@ public class HUDManager : MonoBehaviour
     {
         if (GameManager.Instance != null)
         {
-            if (txtMoney != null)
-                txtMoney.text = $"${GameManager.Instance.currentMoney}";
-
-            if (sliderTrust != null)
-                sliderTrust.value = GameManager.Instance.currentTrust;
-
-            if (txtTrustPercent != null)
-                txtTrustPercent.text = $"{GameManager.Instance.currentTrust}%";
-
-            // Update Teks Hari
-            if (txtDay != null)
-                txtDay.text = $"DAY {GameManager.Instance.currentDay}";
+            if (txtMoney != null) txtMoney.text = $"${GameManager.Instance.currentMoney}";
+            if (sliderTrust != null) sliderTrust.value = GameManager.Instance.currentTrust;
+            if (txtTrustPercent != null) txtTrustPercent.text = $"{GameManager.Instance.currentTrust}%";
+            if (txtDay != null) txtDay.text = $"DAY {GameManager.Instance.currentDay}";
         }
     }
 
@@ -60,18 +52,13 @@ public class HUDManager : MonoBehaviour
 
     public void CheckEndDayCondition()
     {
-        if (GameManager.Instance.IsAllMissionsCompleted())
-        {
-            ShowEndDayButton();
-        }
-        else
-        {
-            Debug.Log("Masih ada misi yang tersisa. Tombol End Day belum muncul.");
-        }
+        if (GameManager.Instance.IsAllMissionsCompleted()) ShowEndDayButton();
+        else Debug.Log("Masih ada misi yang tersisa. Tombol End Day belum muncul.");
     }
 
     void OnEndDayClicked()
     {
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(11)) return;
         if (!GameManager.Instance.IsAllMissionsCompleted())
         {
             Debug.Log("Misi belum selesai semua!");
@@ -80,9 +67,9 @@ public class HUDManager : MonoBehaviour
 
         endDayButton.gameObject.SetActive(false);
 
-        if (summaryManager != null)
-        {
-            summaryManager.ShowSummary();
-        }
+        if (summaryManager != null) summaryManager.ShowSummary();
+
+        // TAMBAHAN TUTORIAL
+        TutorialManager.Instance?.NextStep();
     }
 }

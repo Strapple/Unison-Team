@@ -39,6 +39,13 @@ public class PlayerPickup : MonoBehaviour
 
         if (Keyboard.current.eKey.wasPressedThisFrame && currentCrate != null && !isCarrying)
         {
+            bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
+            if (tutorialActive)
+            {
+                if (!TutorialManager.Instance.AllowOnlyStep(3)) return;
+                if (currentCrate.name != "Krat_Bangunan") return;
+            }
+
             if (currentCrate.name == "Krat_Pangan") PickUpItem("Pangan", spritePangan);
             else if (currentCrate.name == "Krat_Bangunan") PickUpItem("Bangunan", spriteBangunan);
             else if (currentCrate.name == "Krat_Kesehatan") PickUpItem("Kesehatan", spriteKesehatan);
@@ -47,6 +54,7 @@ public class PlayerPickup : MonoBehaviour
 
         if (Keyboard.current.fKey.wasPressedThisFrame && isCarrying)
         {
+            if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
             DiscardItem();
         }
     }
@@ -85,6 +93,12 @@ public class PlayerPickup : MonoBehaviour
         else if (currentCrate != null)
         {
             promptPanel.SetActive(true);
+            if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive && currentCrate.name != "Krat_Bangunan")
+            {
+                promptText.text = "Tutorial: Ambil Bangunan di Krat Bangunan!";
+                return;
+            }
+
             string itemName = "";
             if (currentCrate.name == "Krat_Pangan") itemName = "Pangan";
             else if (currentCrate.name == "Krat_Bangunan") itemName = "Bangunan";
@@ -111,6 +125,9 @@ public class PlayerPickup : MonoBehaviour
             iconRenderer.gameObject.SetActive(true);
         }
         if (sfxAmbil != null) sfxAmbil.PlaySFX();
+
+        // TAMBAHAN TUTORIAL
+        TutorialManager.Instance?.NextStep();
     }
 
     void DepositToCashier()
@@ -123,6 +140,21 @@ public class PlayerPickup : MonoBehaviour
         carriedItemType = "";
 
         if (sfxKasir != null) sfxKasir.PlaySFX();
+
+        // TAMBAHAN TUTORIAL: Cek apakah sudah 3 Bangunan di kasir
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
+        {
+            int count = MiniGameManager.Instance.GetReceiptCount("Bangunan");
+            if (count < 3)
+            {
+                TutorialManager.Instance.GoToStep(3);
+                TutorialManager.Instance.SetInstructionText($"Ambil lagi Bangunan di Krat Bangunan dan bawa ke Kasir! ({count}/3)");
+            }
+            else
+            {
+                TutorialManager.Instance.NextStep();
+            }
+        }
     }
 
     void DiscardItem()

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
+  m_Name: Danger_1_BanjirBandang
+  m_EditorClassIdentifier: Assembly-CSharp::MissionData
+  missionTitle: Banjir Bandang
+  description: Desa terancam kerusakan. Tolong kirimkan bantuan bahan bangunan segera.
+  missionImage: {fileID: 21300000, guid: 16c041910376cb447bd332e44c8f376c, type: 3}
+  missionType: Danger
+  locationDesc: Tanda Danger di Peta
+  hargaPangan: 10
+  hargaBangunan: 25
+  hargaKesehatan: 30
+  hargaDarurat: 50
+  rewardTrust: 20
+  profitUang: 50
+  timeLimitInSeconds: 50
+  correctItemName: Bangunan
+  correctAmount: 3
