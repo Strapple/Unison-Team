@@ -14,6 +14,9 @@ public class PlayerMovement : MonoBehaviour
     [Header("Audio")]
     public AudioSource stepAudio;
 
+    [Header("VFX")]
+    public ParticleSystem runVfx;
+
     [HideInInspector] public bool canMove = true;
 
     private CharacterController controller;
@@ -26,6 +29,7 @@ public class PlayerMovement : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         anim = GetComponentInChildren<Animator>();
+        if (runVfx != null) runVfx.Stop();
     }
 
     void Update()
@@ -85,6 +89,18 @@ public class PlayerMovement : MonoBehaviour
             else
             {
                 if (stepAudio.isPlaying) stepAudio.Stop();
+            }
+        }
+
+        if (runVfx != null)
+        {
+            if (moveDirection != Vector3.zero && isRunning && controller.isGrounded && canMove)
+            {
+                if (!runVfx.isPlaying) runVfx.Play();
+            }
+            else
+            {
+                if (runVfx.isPlaying) runVfx.Stop();
             }
         }
     }

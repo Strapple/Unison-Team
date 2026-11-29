@@ -48,6 +48,21 @@ public class HUDManager : MonoBehaviour
     public void ShowEndDayButton()
     {
         if (endDayButton != null) endDayButton.gameObject.SetActive(true);
+
+        // Jika tutorial masih di step Peta (7..10) saat waktu misi habis, langsung arahkan ke End Day (Step 11)
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive && TutorialManager.Instance.CurrentStepIndex < 11)
+        {
+            GuidebookManager guidebook = FindFirstObjectByType<GuidebookManager>();
+            if (guidebook != null && guidebook.guidebookPanel != null)
+                guidebook.guidebookPanel.SetActive(false);
+
+            QuestPopupManager questPopup = FindFirstObjectByType<QuestPopupManager>();
+            if (questPopup != null && questPopup.popupPanel != null)
+                questPopup.popupPanel.SetActive(false);
+
+            TutorialManager.Instance.GoToStep(11);
+            TutorialManager.Instance.SetInstructionText("Waktu misi habis! Klik END DAY untuk mengakhiri hari.");
+        }
     }
 
     public void CheckEndDayCondition()
