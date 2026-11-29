@@ -5618,7 +5618,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70eb1915948461741898e3aed62e324a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SFXPlayer
-  sfxClip: {fileID: 0}
+  sfxClip: {fileID: 8300000, guid: efc5e8242645cdb4a88c4de63476ece2, type: 3}
   volume: 1
   playOnAwake: 0
 --- !u!82 &524332380
@@ -5857,8 +5857,8 @@ MonoBehaviour:
   txtBoxKesehatan: {fileID: 1064746552}
   boxDarurat: {fileID: 2077065393}
   txtBoxDarurat: {fileID: 585574485}
-  sfxSenang: {fileID: 0}
-  sfxSedih: {fileID: 0}
+  sfxSenang: {fileID: 524332379}
+  sfxSedih: {fileID: 1921659205}
   truckWaypoint: {fileID: 301708215}
 --- !u!4 &532302974
 Transform:
@@ -20558,7 +20558,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70eb1915948461741898e3aed62e324a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SFXPlayer
-  sfxClip: {fileID: 0}
+  sfxClip: {fileID: 8300000, guid: 94a95d4bd32b1524e85a8f11d0de948d, type: 3}
   volume: 1
   playOnAwake: 0
 --- !u!82 &1921659206
