@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Danger_3_MBG
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
   missionTitle: LAPER MBG
-  description: Warga Kelaperan
-  missionImage: {fileID: 21300000, guid: 83fe07aecbdc6f844877bbd227721825, type: 3}
+  description: 'GEMPABUMI!!, Gempa Bumi Terjadi Lumbung Desa Runtuh, Bahan Pangan
+    ditutupi Runtuhnya Lumbung,Bahan Bangunan mulai Dibutuhkan, Banyak Orang Terluka
+    akibat Gempa Bumi '
+  missionImage: {fileID: 21300000, guid: cf5a39ab76337ee409250ac5059dcc46, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10

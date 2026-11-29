@@ -12,14 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
   m_Name: Danger_2_MBG
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: LAPER MBG
-  description: Warga Kelaperan
-  missionImage: {fileID: 21300000, guid: 83fe07aecbdc6f844877bbd227721825, type: 3}
+  missionTitle: KERACUNAN
+  description: 'KERACUNAN!! Beberapa Warga Mengalami Keracunan, Puskesmas Penuh,
+    dan Banyak Apotek Umum Kehabisan Obat '
+  missionImage: {fileID: 21300000, guid: 58283b0d43fc56745bca474c1bce9096, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
   hargaBangunan: 25
+  hargaKesehatan: 30
+  hargaDarurat: 50
   rewardTrust: 20
   profitUang: 100
+  timeLimitInSeconds: 60
   correctItemName: Pangan
   correctAmount: 3

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Danger_1_BanjirBandang
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
   missionTitle: Banjir Bandang
-  description: Desa terancam kerusakan. Tolong kirimkan bantuan bahan bangunan segera.
-  missionImage: {fileID: 21300000, guid: 16c041910376cb447bd332e44c8f376c, type: 3}
+  description: 'BANJIR!!, DESA MENGALAMI KERUSAKAN PADA BAHAN PANGAN DAN BANGUNAN,
+    ANAK ANAK MERASA LEMAS KARENA TIDAK ADA MAKANAN #1 '
+  missionImage: {fileID: 21300000, guid: fbf336407b79bea41856880d188a0280, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
