@@ -22,8 +22,8 @@ MonoBehaviour:
   hargaBangunan: 25
   hargaKesehatan: 30
   hargaDarurat: 50
-  rewardTrust: 20
-  profitUang: 50
-  timeLimitInSeconds: 14
+  rewardTrust: 10
+  profitUang: 85
+  timeLimitInSeconds: 60
   correctItemName: Bangunan
   correctAmount: 3

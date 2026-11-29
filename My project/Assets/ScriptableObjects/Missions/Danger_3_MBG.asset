@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
   m_Name: Danger_3_MBG
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: LAPER MBG
+  missionTitle: GEMPABUMI
   description: 'GEMPABUMI!!, Gempa Bumi Terjadi Lumbung Desa Runtuh, Bahan Pangan
     ditutupi Runtuhnya Lumbung,Bahan Bangunan mulai Dibutuhkan, Banyak Orang Terluka
     akibat Gempa Bumi '
@@ -23,8 +23,8 @@ MonoBehaviour:
   hargaBangunan: 25
   hargaKesehatan: 30
   hargaDarurat: 50
-  rewardTrust: 20
-  profitUang: 100
+  rewardTrust: 10
+  profitUang: 40
   timeLimitInSeconds: 70
   correctItemName: Pangan
   correctAmount: 3
