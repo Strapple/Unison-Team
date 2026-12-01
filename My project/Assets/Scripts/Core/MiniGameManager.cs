@@ -22,10 +22,11 @@ public class MiniGameManager : MonoBehaviour
     public Text txtReceipt;
     public Text txtTotalCost;
     public Text txtPlayerMoney;
-    public Text txtEstimates; // <-- TAMBAHAN: Teks Kisi-kisi Kebutuhan
+    public Text txtEstimates;
     public Button btnBuy;
     public Button btnNext;
     public Button btnCancelShop;
+    public Button btnClearReceipt;
 
     private int receiptPangan = 0;
     private int receiptBangunan = 0;
@@ -45,18 +46,29 @@ public class MiniGameManager : MonoBehaviour
         btnBuy.onClick.AddListener(OnBuyClicked);
         btnNext.onClick.AddListener(OnNextClicked);
         if (btnCancelShop != null) btnCancelShop.onClick.AddListener(OnNextClicked);
+        if (btnClearReceipt != null) btnClearReceipt.onClick.AddListener(OnClearReceiptClicked);
         if (miniGameUI != null) miniGameUI.SetActive(false);
     }
 
+    // Dipanggil dari Peta (Tombol Keranjang)
     public void OpenShopFromMap()
     {
-        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
-        isFromMap = true;
-        StartMiniGame();
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(13)) return;
+        StartMiniGame(true);
+        TutorialManager.Instance?.NextStep();
     }
 
+    // Dipanggil dari Menu Misi (Alur Normal)
     public void StartMiniGame()
     {
+        StartMiniGame(false);
+    }
+
+    // Fungsi Utama dengan Parameter
+    public void StartMiniGame(bool fromMap)
+    {
+        isFromMap = fromMap;
+
         receiptPangan = 0;
         receiptBangunan = 0;
         receiptKesehatan = 0;
@@ -64,7 +76,7 @@ public class MiniGameManager : MonoBehaviour
         isPaid = false;
 
         UpdateShopUI();
-        UpdateEstimatesUI(); // <-- Panggil fungsi kisi-kisi di sini
+        UpdateEstimatesUI();
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(true);
@@ -86,36 +98,23 @@ public class MiniGameManager : MonoBehaviour
 
         if (btnBuy != null) btnBuy.gameObject.SetActive(true);
         if (btnNext != null) btnNext.gameObject.SetActive(false);
+        if (btnClearReceipt != null) btnClearReceipt.gameObject.SetActive(true);
+
+        // Tombol Cancel HANYA muncul jika masuk dari Peta
         if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(isFromMap);
     }
 
-    // FUNGSI BARU: Untuk merangkum barang yang dibutuhkan hari ini
     void UpdateEstimatesUI()
     {
         if (txtEstimates == null) return;
-
-        // Gunakan HashSet agar jika 2 misi butuh "Pangan", hanya ditulis "Pangan" sekali
         System.Collections.Generic.HashSet<string> neededItems = new System.Collections.Generic.HashSet<string>();
-
-        // Baca semua misi hari ini
         foreach (MissionData mission in GameManager.Instance.dailyMissions)
         {
-            if (!string.IsNullOrEmpty(mission.correctItemName))
-            {
-                neededItems.Add(mission.correctItemName);
-            }
+            if (!string.IsNullOrEmpty(mission.correctItemName)) neededItems.Add(mission.correctItemName);
         }
 
-        // Jika tidak ada misi
-        if (neededItems.Count == 0)
-        {
-            txtEstimates.text = "Estimasi Kebutuhan: -";
-            return;
-        }
-
-        // Gabungkan menjadi satu teks (misal: "Pangan, Kesehatan")
-        string listBarang = string.Join(", ", neededItems);
-        txtEstimates.text = $"<color=yellow>Kebutuhan Hari Ini:\n{listBarang}</color>";
+        if (neededItems.Count == 0) txtEstimates.text = "Estimasi Kebutuhan: -";
+        else txtEstimates.text = $"<color=yellow>Kebutuhan Hari Ini:\n{string.Join(", ", neededItems)}</color>";
     }
 
     public int GetReceiptCount(string itemName)
@@ -147,30 +146,10 @@ public class MiniGameManager : MonoBehaviour
 
         if (currentMission != null)
         {
-            if (receiptPangan > 0)
-            {
-                int harga = currentMission.hargaPangan;
-                receiptText += $"- Pangan x{receiptPangan} = ${harga * receiptPangan}\n";
-                totalCost += (receiptPangan * harga);
-            }
-            if (receiptBangunan > 0)
-            {
-                int harga = currentMission.hargaBangunan;
-                receiptText += $"- Bangunan x{receiptBangunan} = ${harga * receiptBangunan}\n";
-                totalCost += (receiptBangunan * harga);
-            }
-            if (receiptKesehatan > 0)
-            {
-                int harga = currentMission.hargaKesehatan;
-                receiptText += $"- Kesehatan x{receiptKesehatan} = ${harga * receiptKesehatan}\n";
-                totalCost += (receiptKesehatan * harga);
-            }
-            if (receiptDarurat > 0)
-            {
-                int harga = currentMission.hargaDarurat;
-                receiptText += $"- Darurat x{receiptDarurat} = ${harga * receiptDarurat}\n";
-                totalCost += (receiptDarurat * harga);
-            }
+            if (receiptPangan > 0) { int harga = currentMission.hargaPangan; receiptText += $"- Pangan x{receiptPangan} = ${harga * receiptPangan}\n"; totalCost += (receiptPangan * harga); }
+            if (receiptBangunan > 0) { int harga = currentMission.hargaBangunan; receiptText += $"- Bangunan x{receiptBangunan} = ${harga * receiptBangunan}\n"; totalCost += (receiptBangunan * harga); }
+            if (receiptKesehatan > 0) { int harga = currentMission.hargaKesehatan; receiptText += $"- Kesehatan x{receiptKesehatan} = ${harga * receiptKesehatan}\n"; totalCost += (receiptKesehatan * harga); }
+            if (receiptDarurat > 0) { int harga = currentMission.hargaDarurat; receiptText += $"- Darurat x{receiptDarurat} = ${harga * receiptDarurat}\n"; totalCost += (receiptDarurat * harga); }
         }
 
         if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0)
@@ -178,14 +157,28 @@ public class MiniGameManager : MonoBehaviour
 
         if (txtReceipt != null) txtReceipt.text = receiptText;
         if (txtTotalCost != null) txtTotalCost.text = $"Total: ${totalCost}";
+
+        if (btnBuy != null) btnBuy.interactable = (totalCost > 0);
+    }
+
+    public void OnClearReceiptClicked()
+    {
+        if (isPaid) return;
+        receiptPangan = 0;
+        receiptBangunan = 0;
+        receiptKesehatan = 0;
+        receiptDarurat = 0;
+        UpdateShopUI();
     }
 
     public void OnBuyClicked()
     {
+        // Validasi Tutorial yang sudah diperbaiki (tidak akan memblokir di luar tutorial)
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
         {
             if (!TutorialManager.Instance.AllowOnlyStep(5) || receiptBangunan < 3) return;
         }
+
         if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0) return;
 
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
@@ -212,15 +205,19 @@ public class MiniGameManager : MonoBehaviour
             if (btnNext != null) btnNext.gameObject.SetActive(true);
             if (playerMovement != null) playerMovement.canMove = false;
             if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(false);
+            if (btnClearReceipt != null) btnClearReceipt.gameObject.SetActive(false);
 
-            // TAMBAHAN TUTORIAL: Selesai BAYAR -> lanjut ke Step 6 (klik NEXT)
             TutorialManager.Instance?.NextStep();
         }
     }
 
     public void OnNextClicked()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(6)) return;
+        // Perbaikan: Hanya blokir jika sedang di dalam tutorial (kecuali Step 6 NEXT ke peta atau Step 14 tutup preview toko)
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive
+            && !TutorialManager.Instance.AllowOnlyStep(6) && !TutorialManager.Instance.AllowOnlyStep(14)) return;
+
+        // Jika belum bayar dan bukan tombol cancel, jangan lanjut
         if (!isPaid && btnCancelShop != null && !btnCancelShop.gameObject.activeSelf) return;
 
         if (mainCamera != null && mapViewPoint != null)
@@ -247,13 +244,20 @@ public class MiniGameManager : MonoBehaviour
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(false);
 
-        if (!isFromMap && timer != null && GameManager.Instance.dailyMissions.Count > 0)
+        // --- PERBAIKAN UTAMA SPAWN MISI ---
+        // Hanya jalankan inisialisasi JIKA Peta belum disiapkan untuk hari ini
+        if (GameManager.Instance != null && !GameManager.Instance.isMapInitialized)
         {
-            timer.StartAllTimers(GameManager.Instance.dailyMissions);
-        }
-        isFromMap = false;
+            if (timer != null && GameManager.Instance.dailyMissions.Count > 0)
+            {
+                timer.StartAllTimers(GameManager.Instance.dailyMissions);
+            }
+            GameManager.Instance.StartSpawningMissions();
 
-        // TAMBAHAN TUTORIAL: Pemain selesai belanja (BAYAR + NEXT) dan kembali ke peta
+            // Tandai bahwa inisialisasi selesai
+            GameManager.Instance.isMapInitialized = true;
+        }
+
         TutorialManager.Instance?.NextStep();
     }
 }

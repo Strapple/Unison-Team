@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 
 public class GameManager : MonoBehaviour
@@ -22,14 +23,23 @@ public class GameManager : MonoBehaviour
     public int lastMissionProfit = 0;
     public int lastMissionTrustGained = 0;
     public string lastMissionTitle = "";
+    public int dailySuccessCount = 0;
+    public int dailyFailCount = 0;
 
     [Header("Active Missions (Multi-Misi)")]
     public List<MissionData> dailyMissions = new List<MissionData>();
     public int currentMissionIndex = 0;
 
+    [Header("Mission Spawn Settings")]
+    [Tooltip("Jeda waktu (detik) antar misi muncul di peta")]
+    public float missionSpawnDelay = 10f;
+
     [Header("Random Event Data")]
     public int bonusDonasi = 0;
 
+    [HideInInspector] public bool isMapInitialized = false;
+
+    private Coroutine spawnRoutine;
     void Awake()
     {
         if (Instance == null)
@@ -51,7 +61,13 @@ public class GameManager : MonoBehaviour
         lastMissionCost = 0;
         lastMissionProfit = 0;
         lastMissionTrustGained = 0;
+        lastMissionTitle = "";
+        dailySuccessCount = 0;
+        dailyFailCount = 0;
         bonusDonasi = 0;
+
+        isMapInitialized = false;
+
         DeactivateAllMarkers();
         Debug.Log("Selamat datang di Hari ke-" + currentDay);
     }
@@ -72,8 +88,54 @@ public class GameManager : MonoBehaviour
     {
         dailyMissions = new List<MissionData>(missions);
         currentMissionIndex = 0;
+        dailySuccessCount = 0;
+        dailyFailCount = 0;
         DeactivateAllMarkers();
-        ActivateMarkerForMission(GetCurrentMission());
+    }
+
+    // FUNGSI BARU: Dipanggil saat masuk ke Peta untuk memunculkan misi bergantian
+    public void StartSpawningMissions()
+    {
+        // Hentikan coroutine sebelumnya jika ada (mencegah dobel)
+        if (spawnRoutine != null) StopCoroutine(spawnRoutine);
+
+        spawnRoutine = StartCoroutine(SpawnMissionsRoutine());
+    }
+
+    IEnumerator SpawnMissionsRoutine()
+    {
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>();
+
+        // Simpan salinan list agar aman jika list asli berubah (misal misi gagal)
+        List<MissionData> missionsToSpawn = new List<MissionData>(dailyMissions);
+
+        for (int i = 0; i < missionsToSpawn.Count; i++)
+        {
+            // JIKA SEMUA MISI SUDAH SELESAI, HENTIKAN LOOPING
+            if (IsAllMissionsCompleted()) break;
+
+            // Cek apakah misi ini sudah dihapus/gagal sebelumnya
+            if (!dailyMissions.Contains(missionsToSpawn[i])) continue;
+
+            // 1. Nyalakan Marker (!)
+            ActivateMarkerForMission(missionsToSpawn[i]);
+
+            // 2. Nyalakan Timer
+            if (timer != null) timer.StartSpecificTimer(missionsToSpawn[i]);
+
+            // 3. Tunggu jeda (jika bukan misi terakhir)
+            if (i < missionsToSpawn.Count - 1)
+            {
+                yield return new WaitForSeconds(missionSpawnDelay);
+            }
+        }
+    }
+
+    public float GetTrustRewardBonusMultiplier()
+    {
+        if (currentTrust <= 30) return 0.10f;
+        if (currentTrust <= 80) return 0.12f;
+        return 0.15f;
     }
 
     public void ProcessMissionOutcome(bool isCorrect)
@@ -85,27 +147,30 @@ public class GameManager : MonoBehaviour
 
         if (isCorrect)
         {
-            lastMissionProfit += current.profitUang;
+            dailySuccessCount++;
+            float bonusMultiplier = GetTrustRewardBonusMultiplier();
+            int bonusMoney = Mathf.RoundToInt(current.profitUang * bonusMultiplier);
+            int totalProfit = current.profitUang + bonusMoney;
+
+            lastMissionProfit += totalProfit;
             int targetTrust = current.rewardTrust;
             int actualGain = Mathf.Min(targetTrust, 100 - currentTrust);
 
             lastMissionTrustGained += actualGain;
             AddTrust(targetTrust);
-            currentMoney += current.profitUang;
+            currentMoney += totalProfit;
         }
         else
         {
+            dailyFailCount++;
             lastMissionTrustGained -= 10;
             AddTrust(-10);
         }
 
         currentMissionIndex++;
 
-        MissionData nextMission = GetCurrentMission();
-        if (nextMission != null)
-        {
-            ActivateMarkerForMission(nextMission);
-        }
+        // Kita tidak perlu ActivateMarkerForMission lagi di sini
+        // Karena coroutine SpawnMissionsRoutine sudah mengurus semuanya.
     }
 
     private void ActivateMarkerForMission(MissionData mission)
@@ -169,6 +234,7 @@ public class GameManager : MonoBehaviour
     {
         Debug.Log("Misi Gagal karena waktu habis: " + failedMission.missionTitle);
 
+        dailyFailCount++;
         lastMissionTrustGained -= 20;
         AddTrust(-20);
 
@@ -188,15 +254,45 @@ public class GameManager : MonoBehaviour
             questPopup.logText.text = $"Warga: 'Misi {failedMission.missionTitle} gagal karena telat!' (Trust -20%)";
         }
 
-        dailyMissions.Remove(failedMission);
-        if (currentMissionIndex >= dailyMissions.Count)
-            currentMissionIndex = Mathf.Max(0, dailyMissions.Count - 1);
+        int failedIndex = dailyMissions.IndexOf(failedMission);
+        if (failedIndex != -1)
+        {
+            dailyMissions.RemoveAt(failedIndex);
+            if (failedIndex < currentMissionIndex)
+            {
+                currentMissionIndex = Mathf.Max(0, currentMissionIndex - 1);
+            }
+        }
 
         HUDManager hud = FindFirstObjectByType<HUDManager>();
         if (hud != null)
         {
             hud.UpdateHUD();
             hud.CheckEndDayCondition();
+        }
+    }
+
+    public void ForceFailAllRemainingMissions()
+    {
+        if (spawnRoutine != null)
+        {
+            StopCoroutine(spawnRoutine);
+            spawnRoutine = null;
+        }
+
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+        if (timer != null) timer.StopAllTimers();
+
+        while (currentMissionIndex < dailyMissions.Count)
+        {
+            FailSpecificMission(dailyMissions[currentMissionIndex]);
+        }
+
+        HUDManager hud = FindFirstObjectByType<HUDManager>(FindObjectsInactive.Include);
+        if (hud != null)
+        {
+            hud.UpdateHUD();
+            hud.ShowEndDayButton();
         }
     }
 }

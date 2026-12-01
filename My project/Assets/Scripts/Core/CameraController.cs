@@ -13,6 +13,10 @@ public class CameraController : MonoBehaviour
     public float yOffset;
     public float moveSpeed;
 
+    [Header("Follow Settings")]
+    [Tooltip("Ukuran orthographic kamera saat mengikuti truk. Jika <= 0, akan memakai zoomSize.")]
+    public float followSize = 0f;
+
     [Header("Pengaturan Geser Map (Panning)")]
     public int panMouseButton;
     public Vector2 minBounds;
@@ -23,10 +27,12 @@ public class CameraController : MonoBehaviour
     private float targetSize;
     private bool isZoomed = false;
     private bool isPaused = false;
+    private Transform followTarget;
 
     private Plane groundPlane;
     private Vector3 dragOrigin;
     private bool isDragging = false;
+    private float tutorialPanDistance = 0f;
 
     void Start()
     {
@@ -51,7 +57,24 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        HandleMapPanning();
+        if (followTarget != null)
+        {
+            if (!followTarget.gameObject.activeInHierarchy)
+            {
+                StopFollowing();
+            }
+            else
+            {
+                isDragging = false;
+                Vector3 pos = followTarget.position;
+                targetPosition = new Vector3(pos.x, yOffset, pos.z - yOffset);
+                targetSize = followSize > 0f ? followSize : zoomSize;
+            }
+        }
+        else
+        {
+            HandleMapPanning();
+        }
 
         targetPosition.x = Mathf.Clamp(targetPosition.x, minBounds.x, maxBounds.x);
         targetPosition.z = Mathf.Clamp(targetPosition.z, minBounds.y, maxBounds.y);
@@ -90,6 +113,16 @@ public class CameraController : MonoBehaviour
             float moveZ = -mouseDelta.y * unitsPerPixel;
 
             targetPosition += new Vector3(moveX, 0f, moveZ);
+
+            if (TutorialManager.Instance != null && TutorialManager.Instance.IsCameraPanStep())
+            {
+                tutorialPanDistance += new Vector2(moveX, moveZ).magnitude;
+                if (tutorialPanDistance >= 2.0f)
+                {
+                    tutorialPanDistance = 0f;
+                    TutorialManager.Instance.CompleteCameraPanStep();
+                }
+            }
         }
         else if (!isHeld)
         {
@@ -123,10 +156,25 @@ public class CameraController : MonoBehaviour
         }
     }
 
+    public void FollowTarget(Transform target)
+    {
+        if (target == null) return;
+        followTarget = target;
+        isDragging = false;
+        isZoomed = true;
+    }
+
+    public void StopFollowing()
+    {
+        followTarget = null;
+        ResetZoom();
+    }
+
     public void ZoomTo(Vector3 regionWorldPos)
     {
         if (isPaused) return;
 
+        followTarget = null;
         targetPosition = new Vector3(regionWorldPos.x, yOffset, regionWorldPos.z - yOffset);
         targetSize = zoomSize;
         isZoomed = true;
@@ -134,6 +182,7 @@ public class CameraController : MonoBehaviour
 
     public void ResetZoom()
     {
+        followTarget = null;
         targetPosition = defaultPosition;
         targetSize = defaultSize;
         isZoomed = false;

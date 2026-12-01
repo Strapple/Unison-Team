@@ -25,21 +25,21 @@ public class GuidebookManager : MonoBehaviour
 
     public void OpenGuidebook()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(7)) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(8)) return;
         currentPageIndex = 0;
         guidebookPanel.SetActive(true);
         UpdatePageUI();
 
-        // TAMBAHAN TUTORIAL: Pemain membuka Guidebook -> lanjut ke Step 8 (tutup Guidebook)
+        // TAMBAHAN TUTORIAL: Pemain membuka Guidebook -> lanjut ke Step 9 (tutup Guidebook)
         TutorialManager.Instance?.NextStep();
     }
 
     public void CloseGuidebook()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(8)) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(9)) return;
         guidebookPanel.SetActive(false);
 
-        // TAMBAHAN TUTORIAL: Pemain menutup Guidebook -> lanjut ke Step 9 (klik ikon truk)
+        // TAMBAHAN TUTORIAL: Pemain menutup Guidebook -> lanjut ke step berikutnya
         TutorialManager.Instance?.NextStep();
     }
 

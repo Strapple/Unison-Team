@@ -24,6 +24,6 @@ MonoBehaviour:
   hargaDarurat: 50
   rewardTrust: 5
   profitUang: 40
-  timeLimitInSeconds: 60
-  correctItemName: Pangan
+  timeLimitInSeconds: 100
+  correctItemName: Kesehatan
   correctAmount: 3

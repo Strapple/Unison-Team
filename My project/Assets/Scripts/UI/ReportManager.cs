@@ -20,7 +20,7 @@ public class ReportManager : MonoBehaviour
 
     public void OpenReportPopup()
     {
-        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(15)) return;
         // Ambil misi yang sedang aktif saat ini
         MissionData mission = GameManager.Instance.GetCurrentMission();
 
@@ -54,10 +54,15 @@ public class ReportManager : MonoBehaviour
         txtReward.text = $"REWARD: +${estReward} & {mission.rewardTrust}% Trust";
 
         reportPopupPanel.SetActive(true);
+
+        TutorialManager.Instance?.NextStep();
     }
 
     public void CloseReportPopup()
     {
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(16)) return;
         reportPopupPanel.SetActive(false);
+
+        TutorialManager.Instance?.NextStep();
     }
 }

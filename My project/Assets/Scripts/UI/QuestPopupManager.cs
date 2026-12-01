@@ -49,7 +49,7 @@ public class QuestPopupManager : MonoBehaviour
 
     public void OpenPopup()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(9)) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(17)) return;
         if (truckWaypoint != null && truckWaypoint.isDeliveryInProgress)
         {
             if (logText != null) logText.text = "Kurir: 'Truk sedang dalam perjalanan. Tunggu sampai kembali!'";
@@ -129,7 +129,7 @@ public class QuestPopupManager : MonoBehaviour
     {
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
         {
-            if (!TutorialManager.Instance.AllowOnlyStep(10) || countBangunan != 3) return;
+            if (!TutorialManager.Instance.AllowOnlyStep(18) || countBangunan != 3) return;
         }
         if (countPangan > 0) GameManager.Instance.RemoveItem("Pangan", countPangan);
         if (countBangunan > 0) GameManager.Instance.RemoveItem("Bangunan", countBangunan);

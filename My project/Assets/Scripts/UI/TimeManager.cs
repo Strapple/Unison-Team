@@ -14,6 +14,7 @@ public class TimeManager : MonoBehaviour
     public bool isPM = true;
 
     private float timer = 0f;
+    private bool hasTriggeredDayEnd = false;
 
     void Awake()
     {
@@ -28,6 +29,8 @@ public class TimeManager : MonoBehaviour
 
     void Update()
     {
+        if (hasTriggeredDayEnd) return;
+
         timer += Time.deltaTime;
 
         if (timer >= realSecondsPerGameHour)
@@ -48,6 +51,13 @@ public class TimeManager : MonoBehaviour
         }
 
         UpdateTimeUI();
+
+        if (!hasTriggeredDayEnd && isPM && currentHour >= 7)
+        {
+            hasTriggeredDayEnd = true;
+            if (GameManager.Instance != null)
+                GameManager.Instance.ForceFailAllRemainingMissions();
+        }
     }
 
     public void UpdateTimeUI()
@@ -65,6 +75,7 @@ public class TimeManager : MonoBehaviour
         currentHour = 1;
         isPM = true;
         timer = 0f;
+        hasTriggeredDayEnd = false;
         UpdateTimeUI();
         Debug.Log("Waktu telah di-reset ke jam 1 PM.");
     }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
 public class TutorialManager : MonoBehaviour
@@ -12,6 +13,8 @@ public class TutorialManager : MonoBehaviour
         [TextArea] public string instructionText;
         public Transform arrowTarget; // Transform objek yang ditunjuk panah (boleh kosong)
         public bool blockInput;       // true = layar terkunci, pemain harus tekan tombol "Lanjut"
+        public bool circularCursorVisual;    // true = visual cursor bergerak melingkar (drag kamera)
+        public bool clickAnywhereToContinue; // true = klik di mana saja untuk lanjut
     }
 
     [Header("UI References")]
@@ -23,6 +26,11 @@ public class TutorialManager : MonoBehaviour
 
     [Header("Arrow Settings")]
     public float arrowOffset = 60f; // Jarak panah dari target (pixel), panah diletakkan di atas target
+
+    [Header("Circular Cursor Settings (Camera Drag)")]
+    public float cursorCircleRadius = 80f;
+    public float cursorCircleSpeed = 2.5f;
+    public Vector2 cursorCircleCenterOffset = new Vector2(0f, -20f);
 
     [Header("Optional: Kunci Gerak Pemain saat Input Diblok")]
     public PlayerMovement playerMovement;
@@ -37,6 +45,7 @@ public class TutorialManager : MonoBehaviour
     private bool isTutorialActive = false;
     private Transform currentArrowTarget = null;
     private Vector2 baseArrowLocalPos = Vector2.zero;
+    private float stepEnterTime = 0f;
 
     private const string PrefKey = "tutorial_completed";
 
@@ -66,11 +75,45 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    void Update()
+    {
+        if (!isTutorialActive || currentStepIndex < 0 || currentStepIndex >= steps.Count) return;
+
+        TutorialStep step = steps[currentStepIndex];
+        if (step.clickAnywhereToContinue && Time.unscaledTime - stepEnterTime > 0.2f)
+        {
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                NextStep();
+            }
+        }
+    }
+
     void LateUpdate()
     {
-        if (isTutorialActive && currentArrowTarget != null)
+        if (!isTutorialActive) return;
+
+        if (currentStepIndex >= 0 && currentStepIndex < steps.Count && steps[currentStepIndex].circularCursorVisual)
+        {
+            UpdateCircularCursorVisual();
+        }
+        else if (currentArrowTarget != null)
         {
             UpdateArrow(currentArrowTarget, true);
+        }
+    }
+
+    public bool IsCameraPanStep()
+    {
+        return isTutorialActive && currentStepIndex >= 0 && currentStepIndex < steps.Count
+            && steps[currentStepIndex].circularCursorVisual;
+    }
+
+    public void CompleteCameraPanStep()
+    {
+        if (IsCameraPanStep())
+        {
+            NextStep();
         }
     }
 
@@ -130,20 +173,34 @@ public class TutorialManager : MonoBehaviour
         }
 
         TutorialStep step = steps[currentStepIndex];
+        stepEnterTime = Time.unscaledTime;
 
         // 1. Set Teks
         if (txtInstruction != null) txtInstruction.text = step.instructionText;
 
-        // 2. Blocker + tombol "Lanjut" (tampil hanya saat input diblok)
+        // 2. Blocker + tombol "Lanjut" (tampil hanya saat input diblok & bukan clickAnywhere)
         if (blockerPanel != null) blockerPanel.SetActive(step.blockInput);
-        if (btnNext != null) btnNext.gameObject.SetActive(step.blockInput);
+        if (btnNext != null) btnNext.gameObject.SetActive(step.blockInput && !step.clickAnywhereToContinue);
 
         // 3. Kunci / buka gerak pemain
         if (playerMovement != null) playerMovement.canMove = !step.blockInput;
 
-        // 4. Atur Panah
+        // 4. Atur Panah / Visual Cursor
         currentArrowTarget = step.arrowTarget;
-        UpdateArrow(currentArrowTarget, false);
+        if (step.circularCursorVisual)
+            UpdateCircularCursorVisual();
+        else
+            UpdateArrow(currentArrowTarget, false);
+    }
+
+    private void UpdateCircularCursorVisual()
+    {
+        if (arrowImage == null) return;
+        arrowImage.gameObject.SetActive(true);
+        float angle = Time.unscaledTime * cursorCircleSpeed;
+        Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * cursorCircleRadius;
+        arrowImage.localPosition = cursorCircleCenterOffset + offset;
+        arrowImage.localRotation = Quaternion.identity;
     }
 
     private void UpdateArrow(Transform target, bool animate)

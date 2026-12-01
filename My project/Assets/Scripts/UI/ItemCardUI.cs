@@ -10,6 +10,18 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
     [Header("UI References")]
     public Text txtStock; // <-- TAMBAHAN: Teks untuk menampilkan sisa stok gudang
 
+    private Vector3 baseScale = Vector3.one;
+
+    void Awake()
+    {
+        baseScale = transform.localScale;
+    }
+
+    void Update()
+    {
+        transform.localScale = Vector3.Lerp(transform.localScale, baseScale, Time.unscaledDeltaTime * 14f);
+    }
+
     void Start()
     {
         UpdateStockUI();
@@ -20,7 +32,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
         bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
         if (tutorialActive)
         {
-            if (!TutorialManager.Instance.AllowOnlyStep(10)) return;
+            if (!TutorialManager.Instance.AllowOnlyStep(18)) return;
             if (itemName != "Bangunan") return;
             if (eventData.button != PointerEventData.InputButton.Left) return;
             if (currentAmount >= 3) return;
@@ -37,6 +49,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
             if (currentAmount < availableStock)
             {
                 currentAmount++;
+                transform.localScale = baseScale * 1.08f;
                 QuestPopupManager.Instance.OnItemAmountChanged(itemName, 1);
                 UpdateStockUI(); // Update UI setiap kali diklik
 
@@ -60,6 +73,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
             if (currentAmount > 0)
             {
                 currentAmount--;
+                transform.localScale = baseScale * 0.94f;
                 QuestPopupManager.Instance.OnItemAmountChanged(itemName, -1);
                 UpdateStockUI(); // Update UI setiap kali diklik
             }

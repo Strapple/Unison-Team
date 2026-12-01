@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 80211749}
   - component: {fileID: 80211748}
   - component: {fileID: 80211747}
+  - component: {fileID: 80211750}
   m_Layer: 5
   m_Name: Btn_Keluar
   m_TagString: Untagged
@@ -252,6 +253,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 80211745}
   m_CullTransparentMesh: 1
+--- !u!114 &80211750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 80211745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78c2ab1f85a5e474a878228f9dfdec55, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonJuice
+  hoverScale: 1.06
+  pressedScale: 0.93
+  animSpeed: 16
 --- !u!1 &160333889
 GameObject:
   m_ObjectHideFlags: 0
@@ -678,6 +694,7 @@ GameObject:
   - component: {fileID: 565374281}
   - component: {fileID: 565374280}
   - component: {fileID: 565374279}
+  - component: {fileID: 565374282}
   m_Layer: 5
   m_Name: Btn_Play
   m_TagString: Untagged
@@ -799,6 +816,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 565374277}
   m_CullTransparentMesh: 1
+--- !u!114 &565374282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 565374277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78c2ab1f85a5e474a878228f9dfdec55, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonJuice
+  hoverScale: 1.06
+  pressedScale: 0.93
+  animSpeed: 16
 --- !u!1 &705180655
 GameObject:
   m_ObjectHideFlags: 0

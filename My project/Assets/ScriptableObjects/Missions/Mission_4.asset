@@ -24,6 +24,6 @@ MonoBehaviour:
   hargaDarurat: 50
   rewardTrust: 20
   profitUang: 100
-  timeLimitInSeconds: 90
+  timeLimitInSeconds: 100
   correctItemName: Kesehatan
   correctAmount: 3

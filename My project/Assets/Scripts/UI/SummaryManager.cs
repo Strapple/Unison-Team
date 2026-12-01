@@ -21,19 +21,22 @@ public class SummaryManager : MonoBehaviour
         summaryPanel.SetActive(true);
         summaryPanel.transform.SetAsLastSibling();
 
+        int day = GameManager.Instance.currentDay;
+        int successCount = GameManager.Instance.dailySuccessCount;
+        int failCount = GameManager.Instance.dailyFailCount;
         int cost = GameManager.Instance.lastMissionCost;
         int income = GameManager.Instance.lastMissionProfit;
         int trust = GameManager.Instance.lastMissionTrustGained;
-        string title = GameManager.Instance.lastMissionTitle;
+        int totalTrust = GameManager.Instance.currentTrust;
         int donasi = GameManager.Instance.bonusDonasi;
 
         int netProfit = (income + donasi) - cost;
 
-        txtMissionTitle.text = "Misi Selesai: " + title;
+        txtMissionTitle.text = $"LAPORAN HARI KE-{day}\nMisi Berhasil: {successCount}  |  Misi Gagal: {failCount}";
         txtCost.text = $"Biaya Belanja: -${cost}";
 
         if (donasi > 0)
-            txtRevenue.text = $"Pendapatan Misi: +${income}\n(Donasi Masyarakat: +${donasi})";
+            txtRevenue.text = $"Pendapatan Misi: +${income} (+Donasi ${donasi})";
         else
             txtRevenue.text = $"Pendapatan Misi: +${income}";
 
@@ -42,7 +45,8 @@ public class SummaryManager : MonoBehaviour
         else
             txtProfit.text = $"Kerugian: -${Mathf.Abs(netProfit)}";
 
-        txtTrust.text = $"Perubahan Trust: {trust}%";
+        string trustSign = trust > 0 ? "+" : "";
+        txtTrust.text = $"Perubahan Trust: {trustSign}{trust}% (Total: {totalTrust}%)";
     }
 
     public void OnLanjutClicked()

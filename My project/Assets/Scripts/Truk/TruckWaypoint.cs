@@ -22,6 +22,9 @@ public class TruckWaypoint : MonoBehaviour
     [Header("VFX")]
     public ParticleSystem exhaustSmoke;
 
+    [Header("Camera")]
+    public CameraController cameraController;
+
     private float currentMoveSpeed;
     private Transform[] currentRoute;
 
@@ -72,6 +75,9 @@ public class TruckWaypoint : MonoBehaviour
         if (engineAudio != null) engineAudio.Play();
         if (exhaustSmoke != null) exhaustSmoke.Play();
 
+        ResolveCameraController();
+        if (cameraController != null) cameraController.FollowTarget(transform);
+
         StartCoroutine(MoveTruckRoutine());
     }
 
@@ -93,6 +99,8 @@ public class TruckWaypoint : MonoBehaviour
         if (engineAudio != null) engineAudio.Stop();
         if (exhaustSmoke != null) exhaustSmoke.Stop();
 
+        if (cameraController != null) cameraController.StopFollowing();
+
         onTruckFinished?.Invoke();
         gameObject.SetActive(false);
 
@@ -113,5 +121,12 @@ public class TruckWaypoint : MonoBehaviour
             transform.position = Vector3.MoveTowards(transform.position, targetWaypoint.position, currentMoveSpeed * Time.deltaTime);
             yield return null;
         }
+    }
+
+    void ResolveCameraController()
+    {
+        if (cameraController != null) return;
+        if (Camera.main != null) cameraController = Camera.main.GetComponent<CameraController>();
+        if (cameraController == null) cameraController = FindFirstObjectByType<CameraController>();
     }
 }
