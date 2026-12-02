@@ -50,7 +50,6 @@ public class MiniGameManager : MonoBehaviour
         if (miniGameUI != null) miniGameUI.SetActive(false);
     }
 
-    // Dipanggil dari Peta (Tombol Keranjang)
     public void OpenShopFromMap()
     {
         if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(13)) return;
@@ -58,13 +57,11 @@ public class MiniGameManager : MonoBehaviour
         TutorialManager.Instance?.NextStep();
     }
 
-    // Dipanggil dari Menu Misi (Alur Normal)
     public void StartMiniGame()
     {
         StartMiniGame(false);
     }
 
-    // Fungsi Utama dengan Parameter
     public void StartMiniGame(bool fromMap)
     {
         isFromMap = fromMap;
@@ -77,6 +74,9 @@ public class MiniGameManager : MonoBehaviour
 
         UpdateShopUI();
         UpdateEstimatesUI();
+
+        // TAMBAHAN BGM: Mainkan BGM Toko
+        if (BGMManager.Instance != null) BGMManager.Instance.PlayShopBGM();
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(true);
@@ -100,7 +100,6 @@ public class MiniGameManager : MonoBehaviour
         if (btnNext != null) btnNext.gameObject.SetActive(false);
         if (btnClearReceipt != null) btnClearReceipt.gameObject.SetActive(true);
 
-        // Tombol Cancel HANYA muncul jika masuk dari Peta
         if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(isFromMap);
     }
 
@@ -173,7 +172,6 @@ public class MiniGameManager : MonoBehaviour
 
     public void OnBuyClicked()
     {
-        // Validasi Tutorial yang sudah diperbaiki (tidak akan memblokir di luar tutorial)
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
         {
             if (!TutorialManager.Instance.AllowOnlyStep(5) || receiptBangunan < 3) return;
@@ -213,11 +211,9 @@ public class MiniGameManager : MonoBehaviour
 
     public void OnNextClicked()
     {
-        // Perbaikan: Hanya blokir jika sedang di dalam tutorial (kecuali Step 6 NEXT ke peta atau Step 14 tutup preview toko)
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive
             && !TutorialManager.Instance.AllowOnlyStep(6) && !TutorialManager.Instance.AllowOnlyStep(14)) return;
 
-        // Jika belum bayar dan bukan tombol cancel, jangan lanjut
         if (!isPaid && btnCancelShop != null && !btnCancelShop.gameObject.activeSelf) return;
 
         if (mainCamera != null && mapViewPoint != null)
@@ -238,14 +234,15 @@ public class MiniGameManager : MonoBehaviour
         if (canvasGameplay != null) canvasGameplay.SetActive(true);
         if (environment3D != null) environment3D.SetActive(true);
 
+        // TAMBAHAN BGM: Kembalikan ke BGM Utama
+        if (BGMManager.Instance != null) BGMManager.Instance.PlayMainBGM();
+
         HUDManager hud = FindObjectOfType<HUDManager>();
         if (hud != null) hud.UpdateHUD();
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(false);
 
-        // --- PERBAIKAN UTAMA SPAWN MISI ---
-        // Hanya jalankan inisialisasi JIKA Peta belum disiapkan untuk hari ini
         if (GameManager.Instance != null && !GameManager.Instance.isMapInitialized)
         {
             if (timer != null && GameManager.Instance.dailyMissions.Count > 0)
@@ -253,8 +250,6 @@ public class MiniGameManager : MonoBehaviour
                 timer.StartAllTimers(GameManager.Instance.dailyMissions);
             }
             GameManager.Instance.StartSpawningMissions();
-
-            // Tandai bahwa inisialisasi selesai
             GameManager.Instance.isMapInitialized = true;
         }
 

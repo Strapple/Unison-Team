@@ -53,6 +53,9 @@ public class MissionMenuManager : MonoBehaviour
         if (environment3D != null) environment3D.SetActive(false);
         if (endDayButton != null) endDayButton.gameObject.SetActive(false);
 
+        // TAMBAHAN BGM: Pastikan BGM Utama menyala di Menu
+        if (BGMManager.Instance != null) BGMManager.Instance.PlayMainBGM();
+
         SummaryManager summary = FindObjectOfType<SummaryManager>();
         if (summary != null && summary.summaryPanel != null)
             summary.summaryPanel.SetActive(false);
@@ -65,7 +68,6 @@ public class MissionMenuManager : MonoBehaviour
             todaysMissions = new List<MissionData>(allDays[dayIndex].missions);
         }
 
-        // Panggil tutorial saat masuk menu (jika Day 1)
         if (GameManager.Instance.currentDay == 1)
         {
             TutorialManager.Instance?.StartTutorial();
@@ -82,7 +84,6 @@ public class MissionMenuManager : MonoBehaviour
         missionDetailPanel.SetActive(true);
         UpdateDetailUI();
 
-        // TAMBAHAN TUTORIAL: Pemain berhasil klik kartu misi
         TutorialManager.Instance?.NextStep();
     }
 
@@ -148,10 +149,10 @@ public class MissionMenuManager : MonoBehaviour
 
         if (MiniGameManager.Instance != null)
         {
+            // BGM Toko akan otomatis menyala di dalam fungsi StartMiniGame ini
             MiniGameManager.Instance.StartMiniGame();
         }
 
-        // TAMBAHAN TUTORIAL: Pemain berhasil klik Mulai Belanja
         TutorialManager.Instance?.NextStep();
     }
 }
