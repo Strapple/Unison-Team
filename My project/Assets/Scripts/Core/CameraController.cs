@@ -34,6 +34,11 @@ public class CameraController : MonoBehaviour
     private bool isDragging = false;
     private float tutorialPanDistance = 0f;
 
+    private float shakeTimer = 0f;
+    private float shakeDuration = 0f;
+    private float shakeIntensity = 0f;
+    private Vector3 lastShakeOffset = Vector3.zero;
+
     void Start()
     {
         cam = GetComponent<Camera>();
@@ -50,6 +55,12 @@ public class CameraController : MonoBehaviour
 
     void Update()
     {
+        if (lastShakeOffset != Vector3.zero)
+        {
+            transform.position -= lastShakeOffset;
+            lastShakeOffset = Vector3.zero;
+        }
+
         if (isPaused)
         {
             isDragging = false;
@@ -89,6 +100,23 @@ public class CameraController : MonoBehaviour
         }
 
         cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, targetSize, Time.deltaTime * moveSpeed);
+
+        if (shakeTimer > 0f)
+        {
+            shakeTimer -= Time.unscaledDeltaTime;
+            float progress = Mathf.Clamp01(shakeTimer / Mathf.Max(0.001f, shakeDuration));
+            float currentMag = shakeIntensity * progress;
+            Vector2 rnd = Random.insideUnitCircle * currentMag;
+            lastShakeOffset = transform.right * rnd.x + transform.up * rnd.y;
+            transform.position += lastShakeOffset;
+        }
+    }
+
+    public void Shake(float intensity = 0.25f, float duration = 0.25f)
+    {
+        shakeIntensity = Mathf.Max(shakeIntensity, intensity);
+        shakeDuration = duration;
+        shakeTimer = duration;
     }
 
     void HandleMapPanning()

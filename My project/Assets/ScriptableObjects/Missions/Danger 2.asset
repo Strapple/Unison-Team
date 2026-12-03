@@ -10,20 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
-  m_Name: Mission_4
+  m_Name: Danger 2
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: PEMULIHAN
-  description: 'HARI PEMULIHAN TELAH TIBA, Ayo Bantu Para Warga untuk Memperbaiki
-    kerusakan Dan Membangun Projek Kepala Desa '
-  missionImage: {fileID: 21300000, guid: 11fb87f3d372dfb47b8fa1ee40ea7a77, type: 3}
+  missionTitle: KERACUNAN
+  description: 'KERACUNAN!! Beberapa Warga Mengalami Keracunan, Puskesmas Penuh,
+    dan Banyak Apotek Umum Kehabisan Obat '
+  missionImage: {fileID: 21300000, guid: 58283b0d43fc56745bca474c1bce9096, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
   hargaBangunan: 25
-  hargaKesehatan: 30
-  hargaDarurat: 50
-  rewardTrust: 20
-  profitUang: 100
-  timeLimitInSeconds: 100
+  hargaKesehatan: 20
+  hargaDarurat: 25
+  rewardTrust: 5
+  profitUang: 40
+  timeLimitInSeconds: 180
   correctItemName: Kesehatan
   correctAmount: 3

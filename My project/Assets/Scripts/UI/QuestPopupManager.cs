@@ -147,7 +147,18 @@ public class QuestPopupManager : MonoBehaviour
         if (isCorrect && logText != null) logText.text = "Warga: 'Terima kasih banyak! Bantuanmu sangat tepat.'";
         else if (!isCorrect && logText != null) logText.text = "Warga: 'Ini bukan yang kami butuhkan...' (Trust -10%)";
 
-        if (isCorrect) { if (sfxSenang != null) sfxSenang.PlaySFX(); } else { if (sfxSedih != null) sfxSedih.PlaySFX(); }
+        if (isCorrect)
+        {
+            if (sfxSenang != null) sfxSenang.PlaySFX();
+            FloatingFeedback.SpawnScreenText("BANTUAN TEPAT!", new Color(0.35f, 1f, 0.45f), new Vector2(0f, 110f), 40);
+            if (cameraController != null) cameraController.Shake(0.15f, 0.18f);
+        }
+        else
+        {
+            if (sfxSedih != null) sfxSedih.PlaySFX();
+            FloatingFeedback.SpawnScreenText("BARANG SALAH! (-10% Trust)", new Color(1f, 0.35f, 0.35f), new Vector2(0f, 110f), 36);
+            if (cameraController != null) cameraController.Shake(0.35f, 0.3f);
+        }
 
         popupPanel.SetActive(false);
         if (cameraController != null) cameraController.ResetZoom();

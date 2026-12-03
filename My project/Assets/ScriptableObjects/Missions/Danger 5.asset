@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
-  m_Name: Mission_5
+  m_Name: Danger 5
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
   missionTitle: PLN MATI
   description: 'WOOOO EDAN PLN, Hasil laut di penyimpanan mulai berbau dan Pedagang
@@ -21,10 +21,10 @@ MonoBehaviour:
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
   hargaBangunan: 25
-  hargaKesehatan: 30
-  hargaDarurat: 50
+  hargaKesehatan: 20
+  hargaDarurat: 25
   rewardTrust: 20
   profitUang: 50
-  timeLimitInSeconds: 100
+  timeLimitInSeconds: 180
   correctItemName: Bangunan
   correctAmount: 3

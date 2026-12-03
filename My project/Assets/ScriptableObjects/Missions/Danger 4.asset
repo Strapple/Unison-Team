@@ -10,20 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
-  m_Name: Danger_1_BanjirBandang
+  m_Name: Danger 4
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: Banjir Bandang
-  description: 'BANJIR!!, DESA MENGALAMI KERUSAKAN PADA BAHAN PANGAN DAN BANGUNAN,
-    ANAK ANAK MERASA LEMAS KARENA TIDAK ADA MAKANAN #1 '
-  missionImage: {fileID: 21300000, guid: fbf336407b79bea41856880d188a0280, type: 3}
+  missionTitle: PEMULIHAN
+  description: 'HARI PEMULIHAN TELAH TIBA, Ayo Bantu Para Warga untuk Memperbaiki
+    kerusakan Dan Membangun Projek Kepala Desa '
+  missionImage: {fileID: 21300000, guid: 11fb87f3d372dfb47b8fa1ee40ea7a77, type: 3}
   missionType: Danger
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
   hargaBangunan: 25
-  hargaKesehatan: 30
-  hargaDarurat: 50
-  rewardTrust: 10
-  profitUang: 85
-  timeLimitInSeconds: 120
-  correctItemName: Bangunan
+  hargaKesehatan: 20
+  hargaDarurat: 25
+  rewardTrust: 20
+  profitUang: 100
+  timeLimitInSeconds: 180
+  correctItemName: Kesehatan
   correctAmount: 3

@@ -123,8 +123,10 @@ public class PlayerPickup : MonoBehaviour
         {
             iconRenderer.sprite = itemSprite;
             iconRenderer.gameObject.SetActive(true);
+            StartCoroutine(PopIconRoutine());
         }
         if (sfxAmbil != null) sfxAmbil.PlaySFX();
+        FloatingFeedback.SpawnScreenText($"Ambil {itemType}!", new Color(1f, 0.9f, 0.35f), new Vector2(0f, 120f), 30);
 
         // TAMBAHAN TUTORIAL
         TutorialManager.Instance?.NextStep();
@@ -136,10 +138,12 @@ public class PlayerPickup : MonoBehaviour
         if (anim != null) anim.SetBool("isBawaBarang", false);
         if (iconRenderer != null) iconRenderer.gameObject.SetActive(false);
 
+        string depositedItem = carriedItemType;
         MiniGameManager.Instance.AddItemToReceipt(carriedItemType);
         carriedItemType = "";
 
         if (sfxKasir != null) sfxKasir.PlaySFX();
+        FloatingFeedback.SpawnScreenText($"+1 {depositedItem} di Kasir!", new Color(0.35f, 1f, 0.45f), new Vector2(0f, 120f), 32);
 
         // TAMBAHAN TUTORIAL: Cek apakah sudah 3 Bangunan di kasir
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
@@ -166,5 +170,23 @@ public class PlayerPickup : MonoBehaviour
         if (iconRenderer != null) iconRenderer.gameObject.SetActive(false);
 
         if (sfxAmbil != null) sfxAmbil.PlaySFX();
+    }
+
+    System.Collections.IEnumerator PopIconRoutine()
+    {
+        if (iconRenderer == null) yield break;
+        Vector3 baseScale = iconRenderer.transform.localScale;
+        if (baseScale == Vector3.zero) baseScale = Vector3.one;
+        float duration = 0.18f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float mult = Mathf.Lerp(1.45f, 1.0f, t);
+            iconRenderer.transform.localScale = baseScale * mult;
+            yield return null;
+        }
+        iconRenderer.transform.localScale = baseScale;
     }
 }

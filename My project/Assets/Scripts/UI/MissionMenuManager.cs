@@ -57,8 +57,11 @@ public class MissionMenuManager : MonoBehaviour
         if (BGMManager.Instance != null) BGMManager.Instance.PlayMainBGM();
 
         SummaryManager summary = FindObjectOfType<SummaryManager>();
-        if (summary != null && summary.summaryPanel != null)
-            summary.summaryPanel.SetActive(false);
+        if (summary != null)
+        {
+            if (summary.summaryPanel != null) summary.summaryPanel.SetActive(false);
+            if (summary.tamatPanel != null) summary.tamatPanel.SetActive(false);
+        }
 
         todaysMissions.Clear();
         int dayIndex = GameManager.Instance.currentDay - 1;

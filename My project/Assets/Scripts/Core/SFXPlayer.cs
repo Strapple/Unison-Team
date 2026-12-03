@@ -9,6 +9,9 @@ public class SFXPlayer : MonoBehaviour
 
     [Header("Options")]
     public bool playOnAwake = false; // Centang jika ingin suara langsung main saat objek muncul
+    public bool randomizePitch = true;
+    [Range(0.7f, 1f)] public float pitchMin = 0.94f;
+    [Range(1f, 1.3f)] public float pitchMax = 1.06f;
 
     private AudioSource audioSource;
 
@@ -28,6 +31,7 @@ public class SFXPlayer : MonoBehaviour
     {
         if (sfxClip != null && audioSource != null)
         {
+            audioSource.pitch = randomizePitch ? Random.Range(pitchMin, pitchMax) : 1f;
             audioSource.PlayOneShot(sfxClip, volume);
         }
         else

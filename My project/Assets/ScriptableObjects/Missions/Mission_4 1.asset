@@ -19,8 +19,8 @@ MonoBehaviour:
   locationDesc: Tanda Danger di Peta
   hargaPangan: 10
   hargaBangunan: 25
-  hargaKesehatan: 30
-  hargaDarurat: 50
+  hargaKesehatan: 20
+  hargaDarurat: 25
   rewardTrust: 20
   profitUang: 100
   timeLimitInSeconds: 60

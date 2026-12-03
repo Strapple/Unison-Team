@@ -88,6 +88,8 @@ public class TruckWaypoint : MonoBehaviour
 
         Debug.Log("Truk sampai di desa. Menurunkan barang...");
         if (exhaustSmoke != null) exhaustSmoke.Stop();
+        if (cameraController != null) cameraController.Shake(0.14f, 0.2f);
+        yield return StartCoroutine(ArrivalPunchRoutine());
         yield return new WaitForSeconds(waitAtDestination);
 
         if (exhaustSmoke != null) exhaustSmoke.Play();
@@ -121,6 +123,25 @@ public class TruckWaypoint : MonoBehaviour
             transform.position = Vector3.MoveTowards(transform.position, targetWaypoint.position, currentMoveSpeed * Time.deltaTime);
             yield return null;
         }
+    }
+
+    IEnumerator ArrivalPunchRoutine()
+    {
+        Vector3 baseScale = transform.localScale;
+        float duration = 0.22f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float squash = Mathf.Sin(t * Mathf.PI);
+            transform.localScale = new Vector3(
+                baseScale.x * (1f + 0.14f * squash),
+                baseScale.y * (1f - 0.14f * squash),
+                baseScale.z * (1f + 0.14f * squash));
+            yield return null;
+        }
+        transform.localScale = baseScale;
     }
 
     void ResolveCameraController()

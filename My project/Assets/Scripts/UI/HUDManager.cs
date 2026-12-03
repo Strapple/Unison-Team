@@ -20,11 +20,21 @@ public class HUDManager : MonoBehaviour
     private float targetTrustValue = 0f;
     private Vector3 moneyBaseScale = Vector3.one;
     private Vector3 trustBaseScale = Vector3.one;
+    private Color moneyBaseColor = Color.white;
+    private Color trustBaseColor = Color.white;
 
     void Start()
     {
-        if (txtMoney != null) moneyBaseScale = txtMoney.transform.localScale;
-        if (txtTrustPercent != null) trustBaseScale = txtTrustPercent.transform.localScale;
+        if (txtMoney != null)
+        {
+            moneyBaseScale = txtMoney.transform.localScale;
+            moneyBaseColor = txtMoney.color;
+        }
+        if (txtTrustPercent != null)
+        {
+            trustBaseScale = txtTrustPercent.transform.localScale;
+            trustBaseColor = txtTrustPercent.color;
+        }
 
         if (endDayButton != null) endDayButton.gameObject.SetActive(false);
         endDayButton.onClick.AddListener(OnEndDayClicked);
@@ -42,10 +52,16 @@ public class HUDManager : MonoBehaviour
             sliderTrust.value = Mathf.Lerp(sliderTrust.value, targetTrustValue, Time.unscaledDeltaTime * 8f);
 
         if (txtMoney != null)
+        {
             txtMoney.transform.localScale = Vector3.Lerp(txtMoney.transform.localScale, moneyBaseScale, Time.unscaledDeltaTime * 10f);
+            txtMoney.color = Color.Lerp(txtMoney.color, moneyBaseColor, Time.unscaledDeltaTime * 6f);
+        }
 
         if (txtTrustPercent != null)
+        {
             txtTrustPercent.transform.localScale = Vector3.Lerp(txtTrustPercent.transform.localScale, trustBaseScale, Time.unscaledDeltaTime * 10f);
+            txtTrustPercent.color = Color.Lerp(txtTrustPercent.color, trustBaseColor, Time.unscaledDeltaTime * 6f);
+        }
     }
 
     public void UpdateHUD()
@@ -56,7 +72,11 @@ public class HUDManager : MonoBehaviour
             {
                 txtMoney.text = $"${GameManager.Instance.currentMoney}";
                 if (lastMoney != -1 && lastMoney != GameManager.Instance.currentMoney)
-                    txtMoney.transform.localScale = moneyBaseScale * 1.2f;
+                {
+                    int delta = GameManager.Instance.currentMoney - lastMoney;
+                    txtMoney.transform.localScale = moneyBaseScale * 1.25f;
+                    txtMoney.color = delta > 0 ? new Color(0.35f, 1f, 0.45f) : new Color(1f, 0.35f, 0.35f);
+                }
                 lastMoney = GameManager.Instance.currentMoney;
             }
 
@@ -66,7 +86,11 @@ public class HUDManager : MonoBehaviour
             {
                 txtTrustPercent.text = $"{GameManager.Instance.currentTrust}%";
                 if (lastTrust != -1 && lastTrust != GameManager.Instance.currentTrust)
-                    txtTrustPercent.transform.localScale = trustBaseScale * 1.2f;
+                {
+                    int delta = GameManager.Instance.currentTrust - lastTrust;
+                    txtTrustPercent.transform.localScale = trustBaseScale * 1.25f;
+                    txtTrustPercent.color = delta > 0 ? new Color(0.35f, 1f, 0.45f) : new Color(1f, 0.35f, 0.35f);
+                }
                 lastTrust = GameManager.Instance.currentTrust;
             }
 

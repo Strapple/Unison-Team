@@ -26,6 +26,11 @@ public class GameManager : MonoBehaviour
     public int dailySuccessCount = 0;
     public int dailyFailCount = 0;
 
+    [Header("Total Playthrough Stats (Tamat)")]
+    public int totalQuestSuccess = 0;
+    public int totalQuestWrong = 0;
+    public int totalQuestAbandoned = 0;
+
     [Header("Active Missions (Multi-Misi)")]
     public List<MissionData> dailyMissions = new List<MissionData>();
     public int currentMissionIndex = 0;
@@ -70,6 +75,46 @@ public class GameManager : MonoBehaviour
 
         DeactivateAllMarkers();
         Debug.Log("Selamat datang di Hari ke-" + currentDay);
+    }
+
+    /// <summary>
+    /// Mereset seluruh progres permainan kembali ke hari pertama.
+    /// </summary>
+    public void ResetGame()
+    {
+        if (spawnRoutine != null)
+        {
+            StopCoroutine(spawnRoutine);
+            spawnRoutine = null;
+        }
+
+        currentMoney = 300;
+        currentTrust = 50;
+        currentDay = 1;
+
+        inventoryPangan = 0;
+        inventoryBangunan = 0;
+        inventoryKesehatan = 0;
+        inventoryDarurat = 0;
+
+        lastMissionCost = 0;
+        lastMissionProfit = 0;
+        lastMissionTrustGained = 0;
+        lastMissionTitle = "";
+        dailySuccessCount = 0;
+        dailyFailCount = 0;
+        bonusDonasi = 0;
+
+        totalQuestSuccess = 0;
+        totalQuestWrong = 0;
+        totalQuestAbandoned = 0;
+
+        dailyMissions.Clear();
+        currentMissionIndex = 0;
+        isMapInitialized = false;
+
+        DeactivateAllMarkers();
+        Debug.Log("Game telah di-reset ke Hari ke-1.");
     }
 
     public MissionData GetCurrentMission()
@@ -148,6 +193,7 @@ public class GameManager : MonoBehaviour
         if (isCorrect)
         {
             dailySuccessCount++;
+            totalQuestSuccess++;
             float bonusMultiplier = GetTrustRewardBonusMultiplier();
             int bonusMoney = Mathf.RoundToInt(current.profitUang * bonusMultiplier);
             int totalProfit = current.profitUang + bonusMoney;
@@ -163,6 +209,7 @@ public class GameManager : MonoBehaviour
         else
         {
             dailyFailCount++;
+            totalQuestWrong++;
             lastMissionTrustGained -= 10;
             AddTrust(-10);
         }
@@ -235,6 +282,7 @@ public class GameManager : MonoBehaviour
         Debug.Log("Misi Gagal karena waktu habis: " + failedMission.missionTitle);
 
         dailyFailCount++;
+        totalQuestAbandoned++;
         lastMissionTrustGained -= 20;
         AddTrust(-20);
 

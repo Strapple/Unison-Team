@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class SummaryManager : MonoBehaviour
 {
@@ -11,13 +12,38 @@ public class SummaryManager : MonoBehaviour
     public Text txtProfit;
     public Text txtTrust;
 
+    [Header("Tamat (End Game) UI References")]
+    public GameObject tamatPanel;
+    public Text txtTamatHeader;
+    public Text txtTamatSubtitle;
+    public Text txtTamatSuccess;
+    public Text txtTamatWrong;
+    public Text txtTamatAbandoned;
+    public string mainMenuSceneName = "Main Menu";
+
     void Start()
     {
         if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (tamatPanel != null) tamatPanel.SetActive(false);
+    }
+
+    private bool IsFinalDay()
+    {
+        if (GameManager.Instance == null) return false;
+        MissionMenuManager menuManager = FindFirstObjectByType<MissionMenuManager>(FindObjectsInactive.Include);
+        if (menuManager == null || menuManager.allDays == null || menuManager.allDays.Count == 0) return false;
+        return GameManager.Instance.currentDay >= menuManager.allDays.Count;
     }
 
     public void ShowSummary()
     {
+        if (IsFinalDay() && tamatPanel != null)
+        {
+            ShowTamat();
+            return;
+        }
+
+        if (tamatPanel != null) tamatPanel.SetActive(false);
         summaryPanel.SetActive(true);
         summaryPanel.transform.SetAsLastSibling();
 
@@ -81,5 +107,45 @@ public class SummaryManager : MonoBehaviour
         summaryPanel.SetActive(false);
 
         Debug.Log("Berhasil lanjut ke hari berikutnya.");
+    }
+
+    /// <summary>
+    /// Menampilkan panel Tamat saat seluruh hari telah diselesaikan.
+    /// </summary>
+    public void ShowTamat()
+    {
+        if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (tamatPanel == null) return;
+
+        tamatPanel.SetActive(true);
+        tamatPanel.transform.SetAsLastSibling();
+
+        if (txtTamatHeader != null)
+            txtTamatHeader.text = "SELAMAT!";
+
+        if (txtTamatSubtitle != null)
+            txtTamatSubtitle.text = $"Kamu telah menamatkan seluruh {GameManager.Instance.currentDay} hari!";
+
+        if (txtTamatSuccess != null)
+            txtTamatSuccess.text = $"Quest Terselesaikan: {GameManager.Instance.totalQuestSuccess}";
+
+        if (txtTamatWrong != null)
+            txtTamatWrong.text = $"Salah Mengerjakan: {GameManager.Instance.totalQuestWrong}";
+
+        if (txtTamatAbandoned != null)
+            txtTamatAbandoned.text = $"Ditinggalkan (Habis Waktu): {GameManager.Instance.totalQuestAbandoned}";
+    }
+
+    /// <summary>
+    /// Kembali ke Main Menu dan mereset progres permainan ke hari paling awal.
+    /// </summary>
+    public void OnMainMenuClicked()
+    {
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ResetGame();
+        }
+
+        SceneManager.LoadScene(mainMenuSceneName);
     }
 }
