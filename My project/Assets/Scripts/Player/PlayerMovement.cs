@@ -76,7 +76,7 @@ public class PlayerMovement : MonoBehaviour
         if (anim != null)
         {
             float animSpeed = 0f;
-            if (moveDirection != Vector3.zero) animSpeed = isRunning ? 2f : 1f;
+            if (moveDirection != Vector3.zero) animSpeed = isRunning ? 3f : 1f;
             anim.SetFloat("Speed", animSpeed);
         }
 
