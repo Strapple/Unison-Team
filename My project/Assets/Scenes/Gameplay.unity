@@ -2478,6 +2478,10 @@ PrefabInstance:
       value: AsapVFX
       objectReference: {fileID: 0}
     - target: {fileID: 2970238460970476876, guid: ad2b7e10b565faf49b0a78db113a1f3a, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 2970238460970476876, guid: ad2b7e10b565faf49b0a78db113a1f3a, type: 3}
       propertyPath: InitialModule.startLifetime.scalar
       value: 0.5
       objectReference: {fileID: 0}
@@ -10969,8 +10973,6 @@ MonoBehaviour:
   - dayName: Day 1
     missions:
     - {fileID: 11400000, guid: b039e728eedc18a49bd44e1cbdd26c75, type: 2}
-    - {fileID: 11400000, guid: 1bb34b03049f3624fbcc0404afa85a42, type: 2}
-    - {fileID: 11400000, guid: 8a68e62ecdc8d6949a47e1548befdd9c, type: 2}
   - dayName: Day 2
     missions:
     - {fileID: 11400000, guid: 8a68e62ecdc8d6949a47e1548befdd9c, type: 2}
