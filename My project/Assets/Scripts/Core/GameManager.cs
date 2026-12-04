@@ -50,6 +50,7 @@ public class GameManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
         }
         else
@@ -159,8 +160,9 @@ public class GameManager : MonoBehaviour
             // JIKA SEMUA MISI SUDAH SELESAI, HENTIKAN LOOPING
             if (IsAllMissionsCompleted()) break;
 
-            // Cek apakah misi ini sudah dihapus/gagal sebelumnya
-            if (!dailyMissions.Contains(missionsToSpawn[i])) continue;
+            // Cek apakah misi ini sudah dihapus/gagal atau sudah diselesaikan sebelumnya
+            int liveIdx = dailyMissions.IndexOf(missionsToSpawn[i]);
+            if (liveIdx == -1 || liveIdx < currentMissionIndex) continue;
 
             // 1. Nyalakan Marker (!)
             ActivateMarkerForMission(missionsToSpawn[i]);

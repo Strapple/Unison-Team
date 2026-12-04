@@ -78,7 +78,7 @@ public class CameraController : MonoBehaviour
             {
                 isDragging = false;
                 Vector3 pos = followTarget.position;
-                targetPosition = new Vector3(pos.x, yOffset, pos.z - yOffset);
+                targetPosition = new Vector3(pos.x, pos.y + yOffset, pos.z - yOffset);
                 targetSize = followSize > 0f ? followSize : zoomSize;
             }
         }
@@ -203,7 +203,7 @@ public class CameraController : MonoBehaviour
         if (isPaused) return;
 
         followTarget = null;
-        targetPosition = new Vector3(regionWorldPos.x, yOffset, regionWorldPos.z - yOffset);
+        targetPosition = new Vector3(regionWorldPos.x, regionWorldPos.y + yOffset, regionWorldPos.z - yOffset);
         targetSize = zoomSize;
         isZoomed = true;
     }

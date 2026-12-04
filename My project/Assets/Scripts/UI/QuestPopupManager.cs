@@ -77,10 +77,31 @@ public class QuestPopupManager : MonoBehaviour
         }
 
         activeMarker = null;
+        QuestMarker fallbackMarker = null;
         QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
         foreach (var m in allMarkers)
         {
-            if (m.missionToComplete == currentMission && m.gameObject.activeInHierarchy) { activeMarker = m; break; }
+            if (m.gameObject.scene.rootCount == 0) continue;
+            if (m.missionToComplete == currentMission)
+            {
+                if (m.gameObject.activeInHierarchy) { activeMarker = m; break; }
+                if (fallbackMarker == null) fallbackMarker = m;
+            }
+        }
+
+        if (activeMarker == null && fallbackMarker != null)
+        {
+            fallbackMarker.gameObject.SetActive(true);
+            activeMarker = fallbackMarker;
+
+            MissionTimer timer = FindFirstObjectByType<MissionTimer>();
+            if (timer != null) timer.StartSpecificTimer(currentMission);
+        }
+
+        if (cameraController == null)
+        {
+            if (Camera.main != null) cameraController = Camera.main.GetComponent<CameraController>();
+            if (cameraController == null) cameraController = FindFirstObjectByType<CameraController>();
         }
 
         if (activeMarker != null && cameraController != null) cameraController.ZoomTo(activeMarker.transform.position);
@@ -194,6 +215,6 @@ public class QuestPopupManager : MonoBehaviour
         if (cameraController != null) cameraController.ResetZoom();
     }
 
-    void UpdateTruckButtonState() { if (truckButton != null) truckButton.interactable = !truckWaypoint.isDeliveryInProgress; }
+    void UpdateTruckButtonState() { if (truckButton != null && truckWaypoint != null) truckButton.interactable = !truckWaypoint.isDeliveryInProgress; }
     public void EnableTruckButton() { if (truckButton != null) truckButton.interactable = true; }
 }

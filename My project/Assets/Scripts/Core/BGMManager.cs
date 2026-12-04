@@ -24,7 +24,10 @@ public class BGMManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
+            if (bgmSource == null) bgmSource = GetComponent<AudioSource>();
+            if (bgmSource != null) defaultVolume = bgmSource.volume;
         }
         else
         {
@@ -35,7 +38,7 @@ public class BGMManager : MonoBehaviour
     void Start()
     {
         if (bgmSource == null) bgmSource = GetComponent<AudioSource>();
-        defaultVolume = bgmSource.volume;
+        if (bgmSource != null) defaultVolume = bgmSource.volume;
     }
 
     // Fungsi untuk memutar BGM Utama (Menu/Peta)

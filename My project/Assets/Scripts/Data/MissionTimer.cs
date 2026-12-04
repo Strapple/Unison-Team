@@ -40,6 +40,7 @@ public class MissionTimer : MonoBehaviour
                 if (timeRemaining[i] <= 0)
                 {
                     timeRemaining[i] = 0;
+                    isMissionRunning[i] = false;
                     if (activeSlots.Count > i) activeSlots[i].UpdateTime(0);
 
                     GameManager.Instance.FailSpecificMission(activeMissions[i]);
@@ -61,7 +62,7 @@ public class MissionTimer : MonoBehaviour
 
         activeSlots.Clear();
         timeRemaining.Clear();
-        activeMissions = new List<MissionData>(missions);
+        activeMissions.Clear();
         isMissionRunning.Clear();
 
         if (timerContainer != null) timerContainer.SetActive(true);
@@ -77,6 +78,7 @@ public class MissionTimer : MonoBehaviour
                 {
                     activeSlots.Add(newSlotScript);
                     timeRemaining.Add(missions[i].timeLimitInSeconds);
+                    activeMissions.Add(missions[i]);
                     isMissionRunning.Add(false); // Default: Belum berjalan
                     newSlotScript.Setup(missions[i]);
                     newSlotScript.Hide(); // Sembunyikan dulu sampai dipanggil
