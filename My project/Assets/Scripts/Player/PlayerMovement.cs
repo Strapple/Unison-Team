@@ -8,6 +8,9 @@ public class PlayerMovement : MonoBehaviour
     public float runSpeed;
     public float rotationSpeed;
 
+    [Header("Animation Speed Multiplier")]
+    public float trolleyRunAnimMultiplier;
+
     [Header("Gravity")]
     public float gravity;
 
@@ -23,7 +26,7 @@ public class PlayerMovement : MonoBehaviour
     private Animator anim;
     private float verticalVelocity = 0f;
 
-    private bool hasMovedForTutorial = false; // TAMBAHAN TUTORIAL
+    private bool hasMovedForTutorial = false;
 
     void Start()
     {
@@ -62,11 +65,10 @@ public class PlayerMovement : MonoBehaviour
 
         if (moveDirection != Vector3.zero)
         {
-            // TAMBAHAN TUTORIAL: Saat pemain mulai bergerak
-            if (!hasMovedForTutorial)
+            if (!hasMovedForTutorial && TutorialManager.Instance != null && TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.MovePlayer))
             {
                 hasMovedForTutorial = true;
-                TutorialManager.Instance?.NextStep();
+                TutorialManager.Instance.NextStep();
             }
 
             Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
@@ -75,9 +77,14 @@ public class PlayerMovement : MonoBehaviour
 
         if (anim != null)
         {
-            float animSpeed = 0f;
-            if (moveDirection != Vector3.zero) animSpeed = isRunning ? 3f : 1f;
-            anim.SetFloat("Speed", animSpeed);
+            bool isMoving = moveDirection != Vector3.zero;
+            
+            float animSpeedValue = 0f;
+            if (isMoving) animSpeedValue = isRunning ? 2f : 1f;
+            anim.SetFloat("Speed", animSpeedValue);
+            
+            float targetMult = (isMoving && isRunning) ? trolleyRunAnimMultiplier : 1f;
+            anim.SetFloat("AnimSpeedMult", targetMult);
         }
 
         if (stepAudio != null)

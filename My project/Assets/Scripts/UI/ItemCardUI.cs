@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI; // Wajib ditambahkan
+using UnityEngine.UI;
 
 public class ItemCardUI : MonoBehaviour, IPointerClickHandler
 {
@@ -8,7 +8,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
     public int currentAmount = 0;
 
     [Header("UI References")]
-    public Text txtStock; // <-- TAMBAHAN: Teks untuk menampilkan sisa stok gudang
+    public Text txtStock;
 
     private Vector3 baseScale = Vector3.one;
 
@@ -32,7 +32,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
         bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
         if (tutorialActive)
         {
-            if (!TutorialManager.Instance.AllowOnlyStep(18)) return;
+            if (!TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.SendTruckItems)) return;
             if (itemName != "Bangunan") return;
             if (eventData.button != PointerEventData.InputButton.Left) return;
             if (currentAmount >= 3) return;
@@ -51,7 +51,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
                 currentAmount++;
                 transform.localScale = baseScale * 1.08f;
                 QuestPopupManager.Instance.OnItemAmountChanged(itemName, 1);
-                UpdateStockUI(); // Update UI setiap kali diklik
+                UpdateStockUI();
 
                 if (tutorialActive)
                 {
@@ -75,7 +75,7 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
                 currentAmount--;
                 transform.localScale = baseScale * 0.94f;
                 QuestPopupManager.Instance.OnItemAmountChanged(itemName, -1);
-                UpdateStockUI(); // Update UI setiap kali diklik
+                UpdateStockUI();
             }
         }
     }
@@ -86,7 +86,6 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
         UpdateStockUI();
     }
 
-    // FUNGSI BARU: Untuk menampilkan sisa stok
     public void UpdateStockUI()
     {
         if (txtStock == null) return;
@@ -97,7 +96,6 @@ public class ItemCardUI : MonoBehaviour, IPointerClickHandler
         else if (itemName == "Kesehatan") stock = GameManager.Instance.inventoryKesehatan;
         else if (itemName == "Darurat") stock = GameManager.Instance.inventoryDarurat;
 
-        // Tampilkan stok yang belum dipilih/dimasukkan ke truk
         int remainingStock = stock - currentAmount;
         txtStock.text = $"Stok: {remainingStock}";
     }

@@ -49,7 +49,9 @@ public class QuestPopupManager : MonoBehaviour
 
     public void OpenPopup()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(17)) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenTruck))
+            return;
+
         if (truckWaypoint != null && truckWaypoint.isDeliveryInProgress)
         {
             if (logText != null) logText.text = "Kurir: 'Truk sedang dalam perjalanan. Tunggu sampai kembali!'";
@@ -118,8 +120,8 @@ public class QuestPopupManager : MonoBehaviour
         if (logText != null) logText.text = "Pilih barang lalu klik Kirim.";
         UpdateUI();
 
-        // TAMBAHAN TUTORIAL
-        TutorialManager.Instance?.NextStep();
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenTruck))
+            TutorialManager.Instance.NextStep();
     }
 
     public void OnItemAmountChanged(string itemName, int amountChange)
@@ -150,8 +152,10 @@ public class QuestPopupManager : MonoBehaviour
     {
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
         {
-            if (!TutorialManager.Instance.AllowOnlyStep(18) || countBangunan != 3) return;
+            if (!TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.SendTruckItems) || countBangunan != 3)
+                return;
         }
+
         if (countPangan > 0) GameManager.Instance.RemoveItem("Pangan", countPangan);
         if (countBangunan > 0) GameManager.Instance.RemoveItem("Bangunan", countBangunan);
         if (countKesehatan > 0) GameManager.Instance.RemoveItem("Kesehatan", countKesehatan);
@@ -190,7 +194,7 @@ public class QuestPopupManager : MonoBehaviour
             else activeMarker.gameObject.SetActive(false);
         }
 
-        HUDManager hud = FindObjectOfType<HUDManager>();
+        HUDManager hud = FindFirstObjectByType<HUDManager>();
         if (hud != null) { hud.UpdateReportNotif(); hud.UpdateHUD(); }
 
         if (truckWaypoint != null)
@@ -204,8 +208,8 @@ public class QuestPopupManager : MonoBehaviour
 
         UpdateTruckButtonState();
 
-        // TAMBAHAN TUTORIAL
-        TutorialManager.Instance?.NextStep();
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.SendTruckItems))
+            TutorialManager.Instance.NextStep();
     }
 
     public void OnBatalkanClicked()

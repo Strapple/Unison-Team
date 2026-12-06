@@ -7,25 +7,45 @@ public class TutorialManager : MonoBehaviour
 {
     public static TutorialManager Instance;
 
+    public enum TutorialActionType
+    {
+        None,
+        MovePlayer,
+        TakeTrolley,
+        PickUpBangunan,
+        DepositToCashier,
+        ClickBuyButton,
+        ClickNextToMap,
+        OpenGuidebook,
+        CloseGuidebook,
+        OpenShopFromMap,
+        CloseShopToMap,
+        OpenReport,
+        CloseReport,
+        OpenTruck,
+        SendTruckItems
+    }
+
     [System.Serializable]
     public class TutorialStep
     {
         [TextArea] public string instructionText;
-        public Transform arrowTarget; // Transform objek yang ditunjuk panah (boleh kosong)
-        public bool blockInput;       // true = layar terkunci, pemain harus tekan tombol "Lanjut"
-        public bool circularCursorVisual;    // true = visual cursor bergerak melingkar (drag kamera)
-        public bool clickAnywhereToContinue; // true = klik di mana saja untuk lanjut
+        public TutorialActionType requiredAction = TutorialActionType.None;
+        public Transform arrowTarget;
+        public bool blockInput;
+        public bool circularCursorVisual;
+        public bool clickAnywhereToContinue;
     }
 
     [Header("UI References")]
     public GameObject tutorialPanel;
     public Text txtInstruction;
     public RectTransform arrowImage;
-    public GameObject blockerPanel; // Panel transparan penutup layar (Image + Raycast Target ON)
-    public Button btnNext;          // Tombol "Lanjut" untuk step yang input-nya terkunci
+    public GameObject blockerPanel;
+    public Button btnNext;
 
     [Header("Arrow Settings")]
-    public float arrowOffset = 60f; // Jarak panah dari target (pixel), panah diletakkan di atas target
+    public float arrowOffset = 60f;
 
     [Header("Circular Cursor Settings (Camera Drag)")]
     public float cursorCircleRadius = 80f;
@@ -44,7 +64,6 @@ public class TutorialManager : MonoBehaviour
     private int currentStepIndex = -1;
     private bool isTutorialActive = false;
     private Transform currentArrowTarget = null;
-    private Vector2 baseArrowLocalPos = Vector2.zero;
     private float stepEnterTime = 0f;
 
     private const string PrefKey = "tutorial_completed";
@@ -103,10 +122,53 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    public bool IsTutorialActive => isTutorialActive;
+    public int CurrentStepIndex => currentStepIndex;
+
+    public TutorialStep CurrentStep
+    {
+        get
+        {
+            if (!isTutorialActive || currentStepIndex < 0 || currentStepIndex >= steps.Count) return null;
+            return steps[currentStepIndex];
+        }
+    }
+
+    public bool IsInputBlocked
+    {
+        get
+        {
+            if (!isTutorialActive) return false;
+            TutorialStep step = CurrentStep;
+            return step != null && step.blockInput;
+        }
+    }
+
+    public bool IsActionAllowed(TutorialActionType action)
+    {
+        if (!isTutorialActive) return true;
+        if (IsInputBlocked) return false;
+        TutorialStep step = CurrentStep;
+        return step != null && step.requiredAction == action;
+    }
+
+    public bool AllowOnlyStep(int requiredStep)
+    {
+        if (!isTutorialActive) return true;
+        if (IsInputBlocked) return false;
+
+        TutorialStep step = CurrentStep;
+        if (step != null && step.requiredAction == TutorialActionType.None && currentStepIndex == steps.Count - 1)
+        {
+            return true;
+        }
+
+        return currentStepIndex == requiredStep || currentStepIndex == requiredStep + 1;
+    }
+
     public bool IsCameraPanStep()
     {
-        return isTutorialActive && currentStepIndex >= 0 && currentStepIndex < steps.Count
-            && steps[currentStepIndex].circularCursorVisual;
+        return isTutorialActive && CurrentStep != null && CurrentStep.circularCursorVisual;
     }
 
     public void CompleteCameraPanStep()
@@ -117,19 +179,25 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    public bool IsTutorialActive => isTutorialActive;
-    public int CurrentStepIndex => currentStepIndex;
-
-    public bool AllowOnlyStep(int requiredStep)
-    {
-        return !isTutorialActive || currentStepIndex == requiredStep;
-    }
-
     public void GoToStep(int stepIndex)
     {
         if (!isTutorialActive) return;
         currentStepIndex = stepIndex - 1;
         NextStep();
+    }
+
+    public void GoToActionStep(TutorialActionType action)
+    {
+        if (!isTutorialActive) return;
+        for (int i = 0; i < steps.Count; i++)
+        {
+            if (steps[i].requiredAction == action)
+            {
+                currentStepIndex = i - 1;
+                NextStep();
+                return;
+            }
+        }
     }
 
     public void SetInstructionText(string text)
@@ -145,12 +213,11 @@ public class TutorialManager : MonoBehaviour
         UpdateArrow(currentArrowTarget, false);
     }
 
-    // Fungsi untuk memulai tutorial (dipanggil dari GameManager/Menu)
     public void StartTutorial()
     {
         if (GameManager.Instance == null) return;
-        if (GameManager.Instance.currentDay != 1) return;      // Hanya di Day 1
-        if (GameManager.Instance.tutorialCompleted) return;     // Jika sudah pernah tamat
+        if (GameManager.Instance.currentDay != 1) return;
+        if (GameManager.Instance.tutorialCompleted) return;
 
         isTutorialActive = true;
         currentStepIndex = -1;
@@ -158,8 +225,6 @@ public class TutorialManager : MonoBehaviour
         NextStep();
     }
 
-    // Fungsi untuk maju ke langkah berikutnya
-    // Bisa dipanggil dari event gameplay ATAU tombol "Lanjut"
     public void NextStep()
     {
         if (!isTutorialActive) return;
@@ -175,17 +240,13 @@ public class TutorialManager : MonoBehaviour
         TutorialStep step = steps[currentStepIndex];
         stepEnterTime = Time.unscaledTime;
 
-        // 1. Set Teks
         if (txtInstruction != null) txtInstruction.text = step.instructionText;
 
-        // 2. Blocker + tombol "Lanjut" (tampil hanya saat input diblok & bukan clickAnywhere)
         if (blockerPanel != null) blockerPanel.SetActive(step.blockInput);
         if (btnNext != null) btnNext.gameObject.SetActive(step.blockInput && !step.clickAnywhereToContinue);
 
-        // 3. Kunci / buka gerak pemain
         if (playerMovement != null) playerMovement.canMove = !step.blockInput;
 
-        // 4. Atur Panah / Visual Cursor
         currentArrowTarget = step.arrowTarget;
         if (step.circularCursorVisual)
             UpdateCircularCursorVisual();
@@ -214,8 +275,6 @@ public class TutorialManager : MonoBehaviour
         }
 
         Canvas canvas = arrowImage.GetComponentInParent<Canvas>();
-
-        // Kalau panah bukan bagian dari Canvas, pakai posisi world langsung
         if (canvas == null)
         {
             arrowImage.gameObject.SetActive(true);
@@ -253,15 +312,12 @@ public class TutorialManager : MonoBehaviour
             ? canvas.worldCamera ?? Camera.main
             : null;
 
-        // Konversi ke koordinat lokal canvas (gunakan root canvas agar akurat)
         Canvas rootCanvas = canvas.rootCanvas;
         RectTransform canvasRect = (RectTransform)rootCanvas.transform;
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPos, arrowCam, out Vector2 localPoint))
         {
             arrowImage.gameObject.SetActive(true);
             float bob = animate ? Mathf.Sin(Time.unscaledTime * 5f) * 8f : 0f;
-            // Letakkan panah di atas target, arahkan ke bawah (menunjuk target)
-            // Asumsi: sprite panah menghadap ke ATAS saat rotasi 0
             arrowImage.localPosition = localPoint + new Vector2(0f, arrowOffset + bob);
             arrowImage.localRotation = Quaternion.Euler(0f, 0f, 180f);
         }
@@ -281,7 +337,6 @@ public class TutorialManager : MonoBehaviour
             GameManager.Instance.tutorialCompleted = true;
 
         SaveCompletedState();
-        Debug.Log("Tutorial Selesai!");
     }
 
     [ContextMenu("Reset Tutorial Progress")]
@@ -291,10 +346,8 @@ public class TutorialManager : MonoBehaviour
         PlayerPrefs.Save();
         if (GameManager.Instance != null)
             GameManager.Instance.tutorialCompleted = false;
-        Debug.Log("Tutorial progress di-reset!");
     }
 
-    // ---- Simpan status agar tutorial tidak main ulang tiap app dibuka ----
     private void LoadCompletedState()
     {
 #if UNITY_EDITOR

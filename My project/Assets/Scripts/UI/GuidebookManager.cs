@@ -9,12 +9,12 @@ public class GuidebookManager : MonoBehaviour
     [Header("UI Content")]
     public Text txtTitle;
     public Text txtSolution;
-    public Image imgGuidebook; // <-- TAMBAHAN: Untuk menampilkan gambar
+    public Image imgGuidebook;
 
     [Header("Halaman Guidebook (Isi Manual di Inspector)")]
     public string[] pageTitles;
     [TextArea] public string[] pageSolutions;
-    public Sprite[] pageImages; // <-- TAMBAHAN: Array untuk gambar
+    public Sprite[] pageImages;
 
     private int currentPageIndex = 0;
 
@@ -25,22 +25,26 @@ public class GuidebookManager : MonoBehaviour
 
     public void OpenGuidebook()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(8)) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenGuidebook))
+            return;
+
         currentPageIndex = 0;
         guidebookPanel.SetActive(true);
         UpdatePageUI();
 
-        // TAMBAHAN TUTORIAL: Pemain membuka Guidebook -> lanjut ke Step 9 (tutup Guidebook)
-        TutorialManager.Instance?.NextStep();
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenGuidebook))
+            TutorialManager.Instance.NextStep();
     }
 
     public void CloseGuidebook()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(9)) return;
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.CloseGuidebook))
+            return;
+
         guidebookPanel.SetActive(false);
 
-        // TAMBAHAN TUTORIAL: Pemain menutup Guidebook -> lanjut ke step berikutnya
-        TutorialManager.Instance?.NextStep();
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.CloseGuidebook))
+            TutorialManager.Instance.NextStep();
     }
 
     public void NextPage()
@@ -69,7 +73,6 @@ public class GuidebookManager : MonoBehaviour
             txtSolution.text = pageSolutions[currentPageIndex];
         }
 
-        // TAMBAHAN: Mengatur gambar per halaman
         if (imgGuidebook != null)
         {
             if (pageImages.Length > currentPageIndex && pageImages[currentPageIndex] != null)
@@ -79,7 +82,7 @@ public class GuidebookManager : MonoBehaviour
             }
             else
             {
-                imgGuidebook.gameObject.SetActive(false); // Sembunyikan jika gambar tidak ada
+                imgGuidebook.gameObject.SetActive(false);
             }
         }
     }

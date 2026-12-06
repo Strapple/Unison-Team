@@ -16,6 +16,7 @@ public class MiniGameManager : MonoBehaviour
     public Transform mapViewPoint;
     public CameraController cameraController;
     public PlayerMovement playerMovement;
+    public PlayerPickup playerPickup;
 
     [Header("Shop UI (Kasir)")]
     public GameObject miniGameUI;
@@ -38,7 +39,8 @@ public class MiniGameManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        if (cameraController == null) cameraController = FindObjectOfType<CameraController>();
+        if (cameraController == null) cameraController = FindFirstObjectByType<CameraController>();
+        if (playerPickup == null) playerPickup = FindFirstObjectByType<PlayerPickup>();
     }
 
     void Start()
@@ -52,7 +54,8 @@ public class MiniGameManager : MonoBehaviour
 
     public void OpenShopFromMap()
     {
-        if (TutorialManager.Instance != null && !TutorialManager.Instance.AllowOnlyStep(13)) return;
+        // Bergeser +1 karena tambahan step ambil troli
+        if (TutorialManager.Instance != null && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenShopFromMap)) return;
         StartMiniGame(true);
         TutorialManager.Instance?.NextStep();
     }
@@ -72,10 +75,12 @@ public class MiniGameManager : MonoBehaviour
         receiptDarurat = 0;
         isPaid = false;
 
+        // Pastikan troli dikembalikan ke ruangan & tumpukan kosong saat sesi shop baru dimulai
+        if (playerPickup != null) playerPickup.ReturnTrolleyToRoom();
+
         UpdateShopUI();
         UpdateEstimatesUI();
 
-        // TAMBAHAN BGM: Mainkan BGM Toko
         if (BGMManager.Instance != null) BGMManager.Instance.PlayShopBGM();
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
@@ -116,6 +121,41 @@ public class MiniGameManager : MonoBehaviour
         else txtEstimates.text = $"<color=yellow>Kebutuhan Hari Ini:\n{string.Join(", ", neededItems)}</color>";
     }
 
+    public int GetItemPrice(string itemName)
+    {
+        MissionData currentMission = GameManager.Instance.GetCurrentMission();
+        if (currentMission == null) return 0;
+
+        if (itemName.Contains("Pangan")) return currentMission.hargaPangan;
+        if (itemName.Contains("Bangunan")) return currentMission.hargaBangunan;
+        if (itemName.Contains("Kesehatan")) return currentMission.hargaKesehatan;
+        if (itemName.Contains("Darurat")) return currentMission.hargaDarurat;
+        return 0;
+    }
+
+    public int GetCurrentReceiptTotalCost()
+    {
+        MissionData currentMission = GameManager.Instance.GetCurrentMission();
+        if (currentMission == null) return 0;
+
+        return (receiptPangan * currentMission.hargaPangan) +
+               (receiptBangunan * currentMission.hargaBangunan) +
+               (receiptKesehatan * currentMission.hargaKesehatan) +
+               (receiptDarurat * currentMission.hargaDarurat);
+    }
+
+    /// <summary>
+    /// Mengecek apakah uang player cukup untuk menambah 1 item lagi
+    /// (memperhitungkan barang yang sudah di struk kasir + barang yang sedang ditumpuk di troli).
+    /// </summary>
+    public bool CanAffordAdditionalItem(string itemName, int currentTrolleyCost)
+    {
+        if (isPaid) return false;
+        int itemPrice = GetItemPrice(itemName);
+        int totalCommitted = GetCurrentReceiptTotalCost() + currentTrolleyCost + itemPrice;
+        return GameManager.Instance.currentMoney >= totalCommitted;
+    }
+
     public int GetReceiptCount(string itemName)
     {
         if (itemName.Contains("Pangan")) return receiptPangan;
@@ -140,24 +180,63 @@ public class MiniGameManager : MonoBehaviour
         if (txtPlayerMoney != null) txtPlayerMoney.text = $" ${GameManager.Instance.currentMoney}";
         string receiptText = "STRUK BELANJA:\n";
         int totalCost = 0;
+        int cashierOnlyCost = 0;
+
+        int trolleyPangan = playerPickup != null ? playerPickup.GetTrolleyItemCount("Pangan") : 0;
+        int trolleyBangunan = playerPickup != null ? playerPickup.GetTrolleyItemCount("Bangunan") : 0;
+        int trolleyKesehatan = playerPickup != null ? playerPickup.GetTrolleyItemCount("Kesehatan") : 0;
+        int trolleyDarurat = playerPickup != null ? playerPickup.GetTrolleyItemCount("Darurat") : 0;
+
+        int totalPangan = receiptPangan + trolleyPangan;
+        int totalBangunan = receiptBangunan + trolleyBangunan;
+        int totalKesehatan = receiptKesehatan + trolleyKesehatan;
+        int totalDarurat = receiptDarurat + trolleyDarurat;
 
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
 
         if (currentMission != null)
         {
-            if (receiptPangan > 0) { int harga = currentMission.hargaPangan; receiptText += $"- Pangan x{receiptPangan} = ${harga * receiptPangan}\n"; totalCost += (receiptPangan * harga); }
-            if (receiptBangunan > 0) { int harga = currentMission.hargaBangunan; receiptText += $"- Bangunan x{receiptBangunan} = ${harga * receiptBangunan}\n"; totalCost += (receiptBangunan * harga); }
-            if (receiptKesehatan > 0) { int harga = currentMission.hargaKesehatan; receiptText += $"- Kesehatan x{receiptKesehatan} = ${harga * receiptKesehatan}\n"; totalCost += (receiptKesehatan * harga); }
-            if (receiptDarurat > 0) { int harga = currentMission.hargaDarurat; receiptText += $"- Darurat x{receiptDarurat} = ${harga * receiptDarurat}\n"; totalCost += (receiptDarurat * harga); }
+            if (totalPangan > 0)
+            {
+                int harga = currentMission.hargaPangan;
+                string tagTroli = trolleyPangan > 0 ? $" (+{trolleyPangan} di troli)" : "";
+                receiptText += $"- Pangan x{totalPangan}{tagTroli} = ${harga * totalPangan}\n";
+                totalCost += (totalPangan * harga);
+                cashierOnlyCost += (receiptPangan * harga);
+            }
+            if (totalBangunan > 0)
+            {
+                int harga = currentMission.hargaBangunan;
+                string tagTroli = trolleyBangunan > 0 ? $" (+{trolleyBangunan} di troli)" : "";
+                receiptText += $"- Bangunan x{totalBangunan}{tagTroli} = ${harga * totalBangunan}\n";
+                totalCost += (totalBangunan * harga);
+                cashierOnlyCost += (receiptBangunan * harga);
+            }
+            if (totalKesehatan > 0)
+            {
+                int harga = currentMission.hargaKesehatan;
+                string tagTroli = trolleyKesehatan > 0 ? $" (+{trolleyKesehatan} di troli)" : "";
+                receiptText += $"- Kesehatan x{totalKesehatan}{tagTroli} = ${harga * totalKesehatan}\n";
+                totalCost += (totalKesehatan * harga);
+                cashierOnlyCost += (receiptKesehatan * harga);
+            }
+            if (totalDarurat > 0)
+            {
+                int harga = currentMission.hargaDarurat;
+                string tagTroli = trolleyDarurat > 0 ? $" (+{trolleyDarurat} di troli)" : "";
+                receiptText += $"- Darurat x{totalDarurat}{tagTroli} = ${harga * totalDarurat}\n";
+                totalCost += (totalDarurat * harga);
+                cashierOnlyCost += (receiptDarurat * harga);
+            }
         }
 
-        if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0)
+        if (totalPangan == 0 && totalBangunan == 0 && totalKesehatan == 0 && totalDarurat == 0)
             receiptText += "(Kosong)";
 
         if (txtReceipt != null) txtReceipt.text = receiptText;
         if (txtTotalCost != null) txtTotalCost.text = $"Total: ${totalCost}";
 
-        if (btnBuy != null) btnBuy.interactable = (totalCost > 0);
+        if (btnBuy != null) btnBuy.interactable = (cashierOnlyCost > 0 && GameManager.Instance.currentMoney >= cashierOnlyCost);
     }
 
     public void OnClearReceiptClicked()
@@ -167,25 +246,26 @@ public class MiniGameManager : MonoBehaviour
         receiptBangunan = 0;
         receiptKesehatan = 0;
         receiptDarurat = 0;
+
+        if (playerPickup != null)
+        {
+            playerPickup.ClearAllTrolleyVisuals();
+        }
+
         UpdateShopUI();
     }
 
     public void OnBuyClicked()
     {
+        // Bergeser +1 karena tambahan step ambil troli (sebelumnya step 5 -> sekarang step 6)
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
         {
-            if (!TutorialManager.Instance.AllowOnlyStep(5) || receiptBangunan < 3) return;
+            if (!TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.ClickBuyButton) || receiptBangunan < 3) return;
         }
 
         if (receiptPangan == 0 && receiptBangunan == 0 && receiptKesehatan == 0 && receiptDarurat == 0) return;
 
-        MissionData currentMission = GameManager.Instance.GetCurrentMission();
-        if (currentMission == null) return;
-
-        int totalCost = (receiptPangan * currentMission.hargaPangan) +
-                        (receiptBangunan * currentMission.hargaBangunan) +
-                        (receiptKesehatan * currentMission.hargaKesehatan) +
-                        (receiptDarurat * currentMission.hargaDarurat);
+        int totalCost = GetCurrentReceiptTotalCost();
 
         if (GameManager.Instance.currentMoney >= totalCost)
         {
@@ -197,6 +277,9 @@ public class MiniGameManager : MonoBehaviour
             GameManager.Instance.AddItem("Bangunan", receiptBangunan);
             GameManager.Instance.AddItem("Kesehatan", receiptKesehatan);
             GameManager.Instance.AddItem("Darurat", receiptDarurat);
+
+            // Kembalikan troli ke pajangan setelah pembayaran selesai
+            if (playerPickup != null) playerPickup.ReturnTrolleyToRoom();
 
             UpdateShopUI();
             if (btnBuy != null) btnBuy.gameObject.SetActive(false);
@@ -212,9 +295,14 @@ public class MiniGameManager : MonoBehaviour
     public void OnNextClicked()
     {
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive
-            && !TutorialManager.Instance.AllowOnlyStep(6) && !TutorialManager.Instance.AllowOnlyStep(14)) return;
+        && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.ClickNextToMap)
+        && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.CloseShopToMap))
+        return;
 
         if (!isPaid && btnCancelShop != null && !btnCancelShop.gameObject.activeSelf) return;
+
+        // Pastikan troli kembali ke posisi awal jika keluar lewat tombol batal
+        if (playerPickup != null) playerPickup.ReturnTrolleyToRoom();
 
         if (mainCamera != null && mapViewPoint != null)
         {
@@ -234,10 +322,9 @@ public class MiniGameManager : MonoBehaviour
         if (canvasGameplay != null) canvasGameplay.SetActive(true);
         if (environment3D != null) environment3D.SetActive(true);
 
-        // TAMBAHAN BGM: Kembalikan ke BGM Utama
         if (BGMManager.Instance != null) BGMManager.Instance.PlayMainBGM();
 
-        HUDManager hud = FindObjectOfType<HUDManager>();
+        HUDManager hud = FindFirstObjectByType<HUDManager>();
         if (hud != null) hud.UpdateHUD();
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
@@ -254,5 +341,10 @@ public class MiniGameManager : MonoBehaviour
         }
 
         TutorialManager.Instance?.NextStep();
+    }
+
+    public void RefreshShopUI()
+    {
+        UpdateShopUI();
     }
 }
