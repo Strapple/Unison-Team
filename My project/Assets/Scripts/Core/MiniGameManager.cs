@@ -32,6 +32,9 @@ public class MiniGameManager : MonoBehaviour
     [Header("Mobile Controls")]
     public GameObject mobileControlsPanel;
 
+    [Header("Animasi Kasir")]
+    public Animator cashierAnimator;
+
     private int receiptPangan = 0;
     private int receiptBangunan = 0;
     private int receiptKesehatan = 0;
@@ -254,6 +257,11 @@ public class MiniGameManager : MonoBehaviour
         if (playerPickup != null)
         {
             playerPickup.ClearAllTrolleyVisuals();
+        }
+
+        if (cashierAnimator != null)
+        {
+            cashierAnimator.SetTrigger("isTyping");
         }
 
         UpdateShopUI();

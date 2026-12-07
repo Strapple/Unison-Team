@@ -41,6 +41,9 @@ public class PlayerPickup : MonoBehaviour
     public SFXPlayer sfxAmbil;
     public SFXPlayer sfxKasir;
 
+    [Header("Animasi Kasir")]
+    public Animator cashierAnimator;
+
     [Header("UI Prompt")]
     public GameObject promptPanel;
     public Text promptText;
@@ -438,6 +441,11 @@ public class PlayerPickup : MonoBehaviour
         }
 
         ClearAllTrolleyVisuals();
+
+        if (cashierAnimator != null)
+        {
+            cashierAnimator.SetTrigger("isTyping");
+        }
 
         if (sfxKasir != null) sfxKasir.PlaySFX();
         FloatingFeedback.SpawnScreenText($"+{totalDeposited} Barang disetor ke Kasir!", new Color(0.35f, 1f, 0.45f), new Vector2(0f, 120f), 32);
