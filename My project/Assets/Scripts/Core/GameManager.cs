@@ -44,6 +44,23 @@ public class GameManager : MonoBehaviour
 
     [HideInInspector] public bool isMapInitialized = false;
 
+    public const string DeviceModePrefKey = "device_mode_mobile";
+
+    public static bool IsMobileMode
+    {
+        get
+        {
+            if (PlayerPrefs.HasKey(DeviceModePrefKey))
+                return PlayerPrefs.GetInt(DeviceModePrefKey, 0) == 1;
+            return Application.isMobilePlatform;
+        }
+        set
+        {
+            PlayerPrefs.SetInt(DeviceModePrefKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
     private Coroutine spawnRoutine;
     void Awake()
     {

@@ -101,7 +101,10 @@ public class TutorialManager : MonoBehaviour
         TutorialStep step = steps[currentStepIndex];
         if (step.clickAnywhereToContinue && Time.unscaledTime - stepEnterTime > 0.2f)
         {
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            bool clicked = (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) ||
+                           (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) ||
+                           (Pointer.current != null && Pointer.current.press.wasPressedThisFrame);
+            if (clicked)
             {
                 NextStep();
             }

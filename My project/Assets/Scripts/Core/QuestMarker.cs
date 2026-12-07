@@ -24,6 +24,9 @@ public class QuestMarker : MonoBehaviour
         if (visualExclamation != null) exclamationBaseLocalPos = visualExclamation.transform.localPosition;
         if (visualCheckmark != null) checkmarkBaseScale = visualCheckmark.transform.localScale;
         initialized = true;
+
+        if (GetComponent<MissionVFXController>() == null)
+            gameObject.AddComponent<MissionVFXController>();
     }
 
     void Start()
@@ -48,6 +51,8 @@ public class QuestMarker : MonoBehaviour
 
     public void PlaySuccessAnimation()
     {
+        var vfx = GetComponent<MissionVFXController>();
+        if (vfx != null) vfx.StopVFX();
         StartCoroutine(SuccessSequence());
     }
 
@@ -83,6 +88,9 @@ public class QuestMarker : MonoBehaviour
     public void ResetMarker()
     {
         StopAllCoroutines();
+
+        var vfx = GetComponent<MissionVFXController>();
+        if (vfx != null) vfx.StopVFX();
 
         if (visualExclamation != null) visualExclamation.SetActive(true);
         if (visualCheckmark != null) visualCheckmark.SetActive(false);

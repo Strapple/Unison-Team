@@ -29,6 +29,9 @@ public class MiniGameManager : MonoBehaviour
     public Button btnCancelShop;
     public Button btnClearReceipt;
 
+    [Header("Mobile Controls")]
+    public GameObject mobileControlsPanel;
+
     private int receiptPangan = 0;
     private int receiptBangunan = 0;
     private int receiptKesehatan = 0;
@@ -106,6 +109,7 @@ public class MiniGameManager : MonoBehaviour
         if (btnClearReceipt != null) btnClearReceipt.gameObject.SetActive(true);
 
         if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(isFromMap);
+        if (mobileControlsPanel != null) mobileControlsPanel.SetActive(GameManager.IsMobileMode);
     }
 
     void UpdateEstimatesUI()
@@ -287,6 +291,7 @@ public class MiniGameManager : MonoBehaviour
             if (playerMovement != null) playerMovement.canMove = false;
             if (btnCancelShop != null) btnCancelShop.gameObject.SetActive(false);
             if (btnClearReceipt != null) btnClearReceipt.gameObject.SetActive(false);
+            if (mobileControlsPanel != null) mobileControlsPanel.SetActive(false);
 
             TutorialManager.Instance?.NextStep();
         }
@@ -317,6 +322,7 @@ public class MiniGameManager : MonoBehaviour
         }
 
         if (miniGameUI != null) miniGameUI.SetActive(false);
+        if (mobileControlsPanel != null) mobileControlsPanel.SetActive(false);
         if (canvasMiniGame != null) canvasMiniGame.SetActive(false);
 
         if (canvasGameplay != null) canvasGameplay.SetActive(true);

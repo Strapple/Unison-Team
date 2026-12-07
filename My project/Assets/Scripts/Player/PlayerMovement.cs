@@ -20,6 +20,10 @@ public class PlayerMovement : MonoBehaviour
     [Header("VFX")]
     public ParticleSystem runVfx;
 
+    [Header("Mobile Controls")]
+    public VirtualJoystick joystick;
+    [Range(0.1f, 1f)] public float joystickRunThreshold = 0.75f;
+
     [HideInInspector] public bool canMove = true;
 
     private CharacterController controller;
@@ -41,14 +45,25 @@ public class PlayerMovement : MonoBehaviour
         float vertical = 0f;
         bool isRunning = false;
 
-        if (canMove && Keyboard.current != null)
+        if (canMove)
         {
-            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) vertical += 1f;
-            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) vertical -= 1f;
-            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) horizontal += 1f;
-            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) horizontal -= 1f;
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) vertical += 1f;
+                if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) vertical -= 1f;
+                if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) horizontal += 1f;
+                if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) horizontal -= 1f;
 
-            isRunning = Keyboard.current.shiftKey.isPressed;
+                isRunning = Keyboard.current.shiftKey.isPressed;
+            }
+
+            if (joystick != null && joystick.Direction.sqrMagnitude > 0.001f)
+            {
+                horizontal += joystick.Horizontal;
+                vertical += joystick.Vertical;
+                if (joystick.Direction.magnitude >= joystickRunThreshold)
+                    isRunning = true;
+            }
         }
 
         Vector3 moveDirection = new Vector3(horizontal, 0f, vertical).normalized;

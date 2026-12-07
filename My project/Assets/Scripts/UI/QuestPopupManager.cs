@@ -11,6 +11,7 @@ public class QuestPopupManager : MonoBehaviour
     public Text costText;
     public Text txtEstimasi;
     public Button kirimButton;
+    public Button clearAllButton;
     public Text logText;
     public CameraController cameraController;
     public Button truckButton;
@@ -45,6 +46,9 @@ public class QuestPopupManager : MonoBehaviour
         if (boxBangunan != null) boxBangunan.SetActive(false);
         if (boxKesehatan != null) boxKesehatan.SetActive(false);
         if (boxDarurat != null) boxDarurat.SetActive(false);
+
+        if (clearAllButton != null)
+            clearAllButton.onClick.AddListener(OnClearAllItemsClicked);
     }
 
     public void OpenPopup()
@@ -146,6 +150,31 @@ public class QuestPopupManager : MonoBehaviour
         if (costText != null) costText.text = $"Total Dikirim: {countPangan + countBangunan + countKesehatan + countDarurat}";
         bool isSomethingSelected = (countPangan > 0 || countBangunan > 0 || countKesehatan > 0 || countDarurat > 0);
         if (kirimButton != null) kirimButton.interactable = isSomethingSelected;
+        if (clearAllButton != null) clearAllButton.interactable = isSomethingSelected;
+    }
+
+    public void OnClearAllItemsClicked()
+    {
+        countPangan = 0;
+        countBangunan = 0;
+        countKesehatan = 0;
+        countDarurat = 0;
+
+        ItemCardUI[] allCards = Resources.FindObjectsOfTypeAll<ItemCardUI>();
+        foreach (var card in allCards)
+        {
+            card.ResetAmount();
+            card.UpdateStockUI();
+        }
+
+        UpdateUI();
+        UpdateSelectedItemBoxes();
+
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive &&
+            TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.SendTruckItems))
+        {
+            TutorialManager.Instance.SetInstructionText("Klik Card Bangunan 3x, lalu klik KIRIM. (0/3)");
+        }
     }
 
     public void OnKirimClicked()

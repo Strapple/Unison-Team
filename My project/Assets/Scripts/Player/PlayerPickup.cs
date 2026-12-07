@@ -45,6 +45,12 @@ public class PlayerPickup : MonoBehaviour
     public GameObject promptPanel;
     public Text promptText;
 
+    [Header("Mobile Buttons")]
+    public Button mobileInteractButton;
+    public Text mobileInteractText;
+    public Button mobileCancelButton;
+    public Text mobileCancelText;
+
     private bool hasTrolley = false;
     private Animator anim;
     private GameObject currentCrate = null;
@@ -64,61 +70,128 @@ public class PlayerPickup : MonoBehaviour
             normalCenter = playerController.center;
             normalRadius = playerController.radius;
         }
+
+        if (mobileInteractButton != null)
+            mobileInteractButton.onClick.AddListener(OnInteractButtonClicked);
+        if (mobileCancelButton != null)
+            mobileCancelButton.onClick.AddListener(OnCancelButtonClicked);
     }
 
     void Update()
     {
-        if (Keyboard.current == null) return;
-
         UpdatePromptUI();
+        UpdateMobileButtonsUI();
 
         if (TutorialManager.Instance != null && TutorialManager.Instance.IsInputBlocked)
             return;
 
-        if (Keyboard.current.eKey.wasPressedThisFrame)
+        if (Keyboard.current != null)
         {
-            bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
+            if (Keyboard.current.eKey.wasPressedThisFrame)
+                TryInteract();
 
-            if (isNearDisplayTrolley && !hasTrolley)
-            {
-                if (tutorialActive && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.TakeTrolley))
-                    return;
+            if (Keyboard.current.fKey.wasPressedThisFrame)
+                TryDiscardOrReturnTrolley();
+        }
+    }
 
-                TakeTrolley();
+    public void OnInteractButtonClicked()
+    {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsInputBlocked)
+            return;
+        TryInteract();
+    }
+
+    public void OnCancelButtonClicked()
+    {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsInputBlocked)
+            return;
+        TryDiscardOrReturnTrolley();
+    }
+
+    void TryInteract()
+    {
+        bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
+
+        if (isNearDisplayTrolley && !hasTrolley)
+        {
+            if (tutorialActive && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.TakeTrolley))
                 return;
+
+            TakeTrolley();
+            return;
+        }
+
+        if (currentCrate != null && hasTrolley)
+        {
+            if (tutorialActive)
+            {
+                if (!TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.PickUpBangunan))
+                    return;
+                if (currentCrate.name != "Krat_Bangunan")
+                    return;
+                if (GetCarriedCount("Bangunan") >= 3)
+                    return;
             }
 
-            if (currentCrate != null && hasTrolley)
-            {
-                if (tutorialActive)
-                {
-                    if (!TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.PickUpBangunan))
-                        return;
-                    if (currentCrate.name != "Krat_Bangunan")
-                        return;
-                    if (GetCarriedCount("Bangunan") >= 3)
-                        return;
-                }
+            if (currentCrate.name == "Krat_Pangan") PickUpItem("Pangan");
+            else if (currentCrate.name == "Krat_Bangunan") PickUpItem("Bangunan");
+            else if (currentCrate.name == "Krat_Kesehatan") PickUpItem("Kesehatan");
+            else if (currentCrate.name == "Krat_Darurat") PickUpItem("Darurat");
+        }
+    }
 
-                if (currentCrate.name == "Krat_Pangan") PickUpItem("Pangan");
-                else if (currentCrate.name == "Krat_Bangunan") PickUpItem("Bangunan");
-                else if (currentCrate.name == "Krat_Kesehatan") PickUpItem("Kesehatan");
-                else if (currentCrate.name == "Krat_Darurat") PickUpItem("Darurat");
+    void TryDiscardOrReturnTrolley()
+    {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
+            return;
+
+        if (carriedItemsHistory.Count > 0)
+        {
+            DiscardLastItem();
+        }
+        else if (hasTrolley)
+        {
+            ReturnTrolleyToRoom();
+        }
+    }
+
+    void UpdateMobileButtonsUI()
+    {
+        bool canTakeTrolley = isNearDisplayTrolley && !hasTrolley;
+        bool canPickItem = currentCrate != null && hasTrolley;
+
+        if (mobileInteractButton != null)
+        {
+            bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
+            bool tutorialBlocksTake = tutorialActive && canTakeTrolley && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.TakeTrolley);
+            bool tutorialBlocksPick = tutorialActive && canPickItem &&
+                (!TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.PickUpBangunan) ||
+                 currentCrate.name != "Krat_Bangunan" ||
+                 GetCarriedCount("Bangunan") >= 3);
+
+            bool canInteract = (canTakeTrolley && !tutorialBlocksTake) || (canPickItem && !tutorialBlocksPick);
+            mobileInteractButton.interactable = canInteract;
+
+            if (mobileInteractText != null)
+            {
+                if (canTakeTrolley) mobileInteractText.text = "Ambil\nTroli";
+                else if (canPickItem) mobileInteractText.text = "Ambil";
+                else mobileInteractText.text = "Interaksi";
             }
         }
 
-        if (Keyboard.current.fKey.wasPressedThisFrame)
+        if (mobileCancelButton != null)
         {
-            if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive)
-                return;
+            bool tutorialActive = TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialActive;
+            bool canCancel = !tutorialActive && (carriedItemsHistory.Count > 0 || hasTrolley);
+            mobileCancelButton.interactable = canCancel;
 
-            if (carriedItemsHistory.Count > 0)
+            if (mobileCancelText != null)
             {
-                DiscardLastItem();
-            }
-            else if (hasTrolley)
-            {
-                ReturnTrolleyToRoom();
+                if (carriedItemsHistory.Count > 0) mobileCancelText.text = "Batal";
+                else if (hasTrolley) mobileCancelText.text = "Lepas\nTroli";
+                else mobileCancelText.text = "Batal";
             }
         }
     }

@@ -32,6 +32,10 @@ public class CameraController : MonoBehaviour
     private Plane groundPlane;
     private Vector3 dragOrigin;
     private bool isDragging = false;
+    private bool isTouchDragging = false;
+    private bool isMouseDragging = false;
+    private bool isPointerDragging = false;
+    private Vector2 lastPanPosition;
     private float tutorialPanDistance = 0f;
 
     private float shakeTimer = 0f;
@@ -87,6 +91,9 @@ public class CameraController : MonoBehaviour
             HandleMapPanning();
         }
 
+        if (float.IsNaN(targetPosition.x) || float.IsNaN(targetPosition.y) || float.IsNaN(targetPosition.z))
+            targetPosition = defaultPosition;
+
         targetPosition.x = Mathf.Clamp(targetPosition.x, minBounds.x, maxBounds.x);
         targetPosition.z = Mathf.Clamp(targetPosition.z, minBounds.y, maxBounds.y);
 
@@ -121,40 +128,106 @@ public class CameraController : MonoBehaviour
 
     void HandleMapPanning()
     {
-        if (Mouse.current == null) return;
-
-        bool isPressed = GetMouseButtonState(panMouseButton, true);
-        bool isHeld = GetMouseButtonState(panMouseButton, false);
-
-        if (isPressed)
+        // 1. Touch input (Android / Mobile & Device Simulator)
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
         {
-            isDragging = true;
-        }
+            isMouseDragging = false;
+            isPointerDragging = false;
 
-        if (isHeld && isDragging)
-        {
-            Vector2 mouseDelta = Mouse.current.delta.ReadValue();
+            Vector2 currentPos = Touchscreen.current.primaryTouch.position.ReadValue();
+            if (!IsFinite(currentPos)) return;
 
-            float unitsPerPixel = (cam.orthographicSize * 2f) / Screen.height;
-
-            float moveX = -mouseDelta.x * unitsPerPixel;
-            float moveZ = -mouseDelta.y * unitsPerPixel;
-
-            targetPosition += new Vector3(moveX, 0f, moveZ);
-
-            if (TutorialManager.Instance != null && TutorialManager.Instance.IsCameraPanStep())
+            if (!isTouchDragging)
             {
-                tutorialPanDistance += new Vector2(moveX, moveZ).magnitude;
-                if (tutorialPanDistance >= 2.0f)
-                {
-                    tutorialPanDistance = 0f;
-                    TutorialManager.Instance.CompleteCameraPanStep();
-                }
+                isTouchDragging = true;
+                lastPanPosition = currentPos;
             }
+            else
+            {
+                Vector2 touchDelta = currentPos - lastPanPosition;
+                lastPanPosition = currentPos;
+                ApplyPanDelta(touchDelta);
+            }
+            isDragging = true;
+            return;
         }
-        else if (!isHeld)
+        isTouchDragging = false;
+
+        // 2. Mouse input (PC)
+        if (Mouse.current != null && GetMouseButtonState(panMouseButton, false))
         {
-            isDragging = false;
+            isPointerDragging = false;
+
+            Vector2 currentPos = Mouse.current.position.ReadValue();
+            if (!IsFinite(currentPos)) return;
+
+            if (!isMouseDragging)
+            {
+                isMouseDragging = true;
+                lastPanPosition = currentPos;
+            }
+            else
+            {
+                Vector2 mouseDelta = currentPos - lastPanPosition;
+                lastPanPosition = currentPos;
+                ApplyPanDelta(mouseDelta);
+            }
+            isDragging = true;
+            return;
+        }
+        isMouseDragging = false;
+
+        // 3. Fallback unified Pointer (Device Simulator / Pen / Touch-Pointer)
+        if (Pointer.current != null && Pointer.current.press.isPressed)
+        {
+            Vector2 currentPos = Pointer.current.position.ReadValue();
+            if (!IsFinite(currentPos)) return;
+
+            if (!isPointerDragging)
+            {
+                isPointerDragging = true;
+                lastPanPosition = currentPos;
+            }
+            else
+            {
+                Vector2 delta = currentPos - lastPanPosition;
+                lastPanPosition = currentPos;
+                ApplyPanDelta(delta);
+            }
+            isDragging = true;
+            return;
+        }
+        isPointerDragging = false;
+        isDragging = false;
+    }
+
+    static bool IsFinite(Vector2 v)
+    {
+        return !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsInfinity(v.x) && !float.IsInfinity(v.y);
+    }
+
+    void ApplyPanDelta(Vector2 screenDelta)
+    {
+        if (screenDelta == Vector2.zero || Screen.height <= 0 || cam == null) return;
+        if (float.IsNaN(screenDelta.x) || float.IsNaN(screenDelta.y) ||
+            float.IsInfinity(screenDelta.x) || float.IsInfinity(screenDelta.y)) return;
+        if (float.IsNaN(cam.orthographicSize) || float.IsInfinity(cam.orthographicSize)) return;
+
+        float unitsPerPixel = (cam.orthographicSize * 2f) / Screen.height;
+
+        float moveX = -screenDelta.x * unitsPerPixel;
+        float moveZ = -screenDelta.y * unitsPerPixel;
+
+        targetPosition += new Vector3(moveX, 0f, moveZ);
+
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsCameraPanStep())
+        {
+            tutorialPanDistance += new Vector2(moveX, moveZ).magnitude;
+            if (tutorialPanDistance >= 2.0f)
+            {
+                tutorialPanDistance = 0f;
+                TutorialManager.Instance.CompleteCameraPanStep();
+            }
         }
     }
 
