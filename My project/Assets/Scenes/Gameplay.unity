@@ -1899,6 +1899,7 @@ Transform:
   - {fileID: 345492238}
   - {fileID: 6549416054986247028}
   - {fileID: 772380499}
+  - {fileID: 1174560295}
   - {fileID: 3082233231730906019}
   - {fileID: 1387394862}
   - {fileID: 483040068}
@@ -4147,8 +4148,8 @@ MonoBehaviour:
   - Banjir Bandang
   - GempaBumi
   - Keracunan
-  - PLN MATI
-  - PEMULIHAN
+  - Rumah Korslet
+  - Longsor
   pageSolutions:
   - Kirim 3 bahan bangunan untuk membantu warga.
   - Kirim 3 bahan pangan untuk membantu warga.
@@ -8679,6 +8680,7 @@ MonoBehaviour:
   boulderCount: 6
   landslideDistance: 13.2
   landslideSpeed: 6.96
+  boulderColor: {r: 0.42, g: 0.27, b: 0.15, a: 1}
   flickerMaxIntensity: 6
   flickerRange: 10
   referenceTruckSmoke: {fileID: 0}
@@ -16882,6 +16884,7 @@ MonoBehaviour:
   boulderCount: 7
   landslideDistance: 13.28
   landslideSpeed: 6.9
+  boulderColor: {r: 0.9058824, g: 0.8000001, b: 0.6117647, a: 1}
   flickerMaxIntensity: 6
   flickerRange: 10
   referenceTruckSmoke: {fileID: 0}
@@ -16964,6 +16967,84 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1172228717}
   m_CullTransparentMesh: 1
+--- !u!1001 &1174560294
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 116048800}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 9.013598
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 8.205684
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 16.46568
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -860.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -473.27
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 7.7581
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.217102
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.97614896
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 154.922
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+      propertyPath: m_Name
+      value: gunung (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+--- !u!4 &1174560295 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5a391e64056b71b4b8fa3d51178cd3ce, type: 3}
+  m_PrefabInstance: {fileID: 1174560294}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1180933458
 GameObject:
   m_ObjectHideFlags: 0
@@ -21204,6 +21285,7 @@ MonoBehaviour:
   boulderCount: 6
   landslideDistance: 10
   landslideSpeed: 4.2
+  boulderColor: {r: 0.42, g: 0.27, b: 0.15, a: 1}
   flickerMaxIntensity: 6
   flickerRange: 10
   referenceTruckSmoke: {fileID: 0}
@@ -25239,7 +25321,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1807826579}
   m_LocalRotation: {x: 0.2164396, y: 0, z: 0, w: 0.97629607}
-  m_LocalPosition: {x: 0, y: 0, z: -0.85}
+  m_LocalPosition: {x: 0, y: 0, z: 2.77}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -25249,7 +25331,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 25, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -885.12, y: -471.83}
+  m_AnchoredPosition: {x: -888.82, y: -471.83}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1807826581
@@ -25292,8 +25374,9 @@ MonoBehaviour:
   boulderCount: 6
   landslideDistance: 10
   landslideSpeed: 4.2
-  flickerMaxIntensity: 14.41
-  flickerRange: 15.95
+  boulderColor: {r: 0.42, g: 0.27, b: 0.15, a: 1}
+  flickerMaxIntensity: 78
+  flickerRange: 18.8
   referenceTruckSmoke: {fileID: 0}
 --- !u!1 &1821982411
 GameObject:
@@ -26591,11 +26674,12 @@ MonoBehaviour:
   vfxType: 2
   quakeShakeIntensity: 0.4
   quakeShakeDuration: 0.85
-  puddleCount: 12
-  puddleRadiusRange: 6.45
+  puddleCount: 15
+  puddleRadiusRange: 3.75
   boulderCount: 6
   landslideDistance: 10
   landslideSpeed: 4.2
+  boulderColor: {r: 0.42, g: 0.27, b: 0.15, a: 1}
   flickerMaxIntensity: 6
   flickerRange: 10
   referenceTruckSmoke: {fileID: 0}

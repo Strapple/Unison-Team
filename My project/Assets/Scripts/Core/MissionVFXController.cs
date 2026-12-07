@@ -29,6 +29,7 @@ public class MissionVFXController : MonoBehaviour
     public int boulderCount = 6;
     public float landslideDistance = 10f;
     public float landslideSpeed = 4.2f;
+    public Color boulderColor = new Color(0.42f, 0.27f, 0.15f, 1f);
 
     [Header("PLN Mati (Flicker)")]
     public float flickerMaxIntensity = 6f;
@@ -42,10 +43,6 @@ public class MissionVFXController : MonoBehaviour
     private bool vfxBuilt = false;
 
     private GameObject vfxRoot;
-
-    // Banjir
-    private readonly List<Transform> puddles = new List<Transform>();
-    private readonly List<Vector3> puddleBaseScales = new List<Vector3>();
 
     // PLN Mati
     private Light flickerLight;
@@ -64,15 +61,23 @@ public class MissionVFXController : MonoBehaviour
         public Vector3 spinAxis;
     }
     private readonly List<RollingBoulder> boulders = new List<RollingBoulder>();
+    private readonly List<ParticleSystem> landslideSmokeSystems = new List<ParticleSystem>();
     private Vector3 uphillDir = new Vector3(0f, 0f, 1f);
 
     // Keracunan
     private ParticleSystem toxicSmokePS;
 
+    private Material instanceDirtMat;
+
     private static Material cachedWaterMat;
-    private static Material cachedDirtMat;
     private static Material cachedToxicMat;
     private static Material cachedSparkMat;
+
+    void OnValidate()
+    {
+        if (instanceDirtMat != null)
+            ApplyDirtColor(instanceDirtMat, boulderColor);
+    }
 
     void Awake()
     {
@@ -96,6 +101,10 @@ public class MissionVFXController : MonoBehaviour
         {
             TriggerEarthquakeShake();
         }
+        else if (resolvedType == DisasterVFXType.Longsor)
+        {
+            PlayLandslideSmoke();
+        }
         else if (resolvedType == DisasterVFXType.Keracunan && toxicSmokePS != null)
         {
             toxicSmokePS.Play();
@@ -110,6 +119,11 @@ public class MissionVFXController : MonoBehaviour
     public void StopVFX()
     {
         if (toxicSmokePS != null) toxicSmokePS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        for (int i = 0; i < landslideSmokeSystems.Count; i++)
+        {
+            if (landslideSmokeSystems[i] != null)
+                landslideSmokeSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
         if (vfxRoot != null) vfxRoot.SetActive(false);
     }
 
@@ -119,9 +133,6 @@ public class MissionVFXController : MonoBehaviour
 
         switch (resolvedType)
         {
-            case DisasterVFXType.Banjir:
-                UpdateBanjir();
-                break;
             case DisasterVFXType.PlnMati:
                 UpdatePlnFlicker();
                 break;
@@ -173,8 +184,6 @@ public class MissionVFXController : MonoBehaviour
     void BuildBanjir()
     {
         Material waterMat = GetWaterMaterial();
-        puddles.Clear();
-        puddleBaseScales.Clear();
 
         for (int i = 0; i < puddleCount; i++)
         {
@@ -201,20 +210,6 @@ public class MissionVFXController : MonoBehaviour
                 rend.sharedMaterial = waterMat;
                 rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-
-            puddles.Add(puddle.transform);
-            puddleBaseScales.Add(scale);
-        }
-    }
-
-    void UpdateBanjir()
-    {
-        for (int i = 0; i < puddles.Count; i++)
-        {
-            if (puddles[i] == null) continue;
-            float pulse = 1f + Mathf.Sin(Time.time * 2.2f + i * 1.1f) * 0.04f;
-            Vector3 b = puddleBaseScales[i];
-            puddles[i].localScale = new Vector3(b.x * pulse, b.y, b.z * pulse);
         }
     }
 
@@ -272,12 +267,14 @@ public class MissionVFXController : MonoBehaviour
         }
     }
 
-    // 4. LONGSOR: Tanah & batu bergelinding dari arah gunung/bukit
+    // 4. LONGSOR: Tanah & batu bergelinding dari arah gunung/bukit disertai asap seperti truk
     void BuildLongsor()
     {
         uphillDir = FindUphillDirection();
         Material dirtMat = GetDirtMaterial();
+        ParticleSystem truckSmoke = FindTruckSmoke();
         boulders.Clear();
+        landslideSmokeSystems.Clear();
 
         for (int i = 0; i < boulderCount; i++)
         {
@@ -305,6 +302,81 @@ public class MissionVFXController : MonoBehaviour
 
             boulders.Add(b);
             PositionBoulder(b);
+
+            ParticleSystem boulderSmoke = CreateBoulderSmoke(chunk.transform, radius, truckSmoke, dirtMat);
+            landslideSmokeSystems.Add(boulderSmoke);
+        }
+    }
+
+    ParticleSystem CreateBoulderSmoke(Transform parent, float radius, ParticleSystem truckSmoke, Material fallbackMat)
+    {
+        GameObject smokeObj = new GameObject("AsapLongsor");
+        smokeObj.transform.SetParent(parent, false);
+        smokeObj.transform.localPosition = Vector3.zero;
+
+        ParticleSystem ps = smokeObj.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.playOnAwake = false;
+        main.duration = 2f;
+        main.loop = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.15f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.9f);
+        main.startSize = new ParticleSystem.MinMaxCurve(radius * 0.7f, radius * 1.4f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = -0.04f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 24;
+
+        var emission = ps.emission;
+        emission.enabled = true;
+        emission.rateOverTime = 8f;
+
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = radius * 0.55f;
+
+        var sizeLife = ps.sizeOverLifetime;
+        sizeLife.enabled = true;
+        AnimationCurve sizeCurve = new AnimationCurve(
+            new Keyframe(0f, 0.8f),
+            new Keyframe(0.25f, 1.1f),
+            new Keyframe(1f, 0f)
+        );
+        sizeLife.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+        var psRenderer = smokeObj.GetComponent<ParticleSystemRenderer>();
+        if (psRenderer != null)
+        {
+            Material mat = fallbackMat;
+            if (truckSmoke != null)
+            {
+                var truckRend = truckSmoke.GetComponent<ParticleSystemRenderer>();
+                if (truckRend != null)
+                {
+                    if (truckRend.mesh != null)
+                    {
+                        psRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+                        psRenderer.mesh = truckRend.mesh;
+                    }
+                    if (truckRend.sharedMaterial != null)
+                        mat = truckRend.sharedMaterial;
+                }
+            }
+            psRenderer.sharedMaterial = mat;
+            psRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        return ps;
+    }
+
+    void PlayLandslideSmoke()
+    {
+        for (int i = 0; i < landslideSmokeSystems.Count; i++)
+        {
+            if (landslideSmokeSystems[i] != null)
+                landslideSmokeSystems[i].Play();
         }
     }
 
@@ -358,23 +430,29 @@ public class MissionVFXController : MonoBehaviour
         return bestDir.normalized;
     }
 
+    ParticleSystem FindTruckSmoke()
+    {
+        if (referenceTruckSmoke != null) return referenceTruckSmoke;
+
+        ParticleSystem fallback = null;
+        ParticleSystem[] allPS = Resources.FindObjectsOfTypeAll<ParticleSystem>();
+        foreach (var ps in allPS)
+        {
+            if (ps.gameObject.scene.rootCount == 0) continue;
+            if (ps.gameObject.name == "AsapVFX")
+            {
+                if (ps.transform.parent != null && ps.transform.parent.name == "Truck")
+                    return ps;
+                if (fallback == null) fallback = ps;
+            }
+        }
+        return fallback;
+    }
+
     // 5. KERACUNAN: Kabut asap hijau tipis (memakai mesh & gaya asap truk)
     void BuildKeracunan()
     {
-        ParticleSystem truckSmoke = referenceTruckSmoke;
-        if (truckSmoke == null)
-        {
-            ParticleSystem[] allPS = Resources.FindObjectsOfTypeAll<ParticleSystem>();
-            foreach (var ps in allPS)
-            {
-                if (ps.gameObject.scene.rootCount == 0) continue;
-                if (ps.gameObject.name == "AsapVFX" && ps.transform.parent != null && ps.transform.parent.name == "Truck")
-                {
-                    truckSmoke = ps;
-                    break;
-                }
-            }
-        }
+        ParticleSystem truckSmoke = FindTruckSmoke();
 
         GameObject fogObj = new GameObject("KabutAsapHijau");
         fogObj.transform.SetParent(vfxRoot.transform, false);
@@ -382,6 +460,7 @@ public class MissionVFXController : MonoBehaviour
         fogObj.transform.position = new Vector3(baseWorld.x, GetGroundY(baseWorld) + 0.5f, baseWorld.z);
 
         toxicSmokePS = fogObj.AddComponent<ParticleSystem>();
+        toxicSmokePS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = toxicSmokePS.main;
         main.duration = 5f;
         main.loop = true;
@@ -490,19 +569,23 @@ public class MissionVFXController : MonoBehaviour
         return cachedToxicMat;
     }
 
-    static Material GetDirtMaterial()
+    Material GetDirtMaterial()
     {
-        if (cachedDirtMat == null)
+        if (instanceDirtMat == null)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            cachedDirtMat = new Material(shader);
-            Color brown = new Color(0.42f, 0.27f, 0.15f, 1f);
-            cachedDirtMat.color = brown;
-            if (cachedDirtMat.HasProperty("_BaseColor")) cachedDirtMat.SetColor("_BaseColor", brown);
-            if (cachedDirtMat.HasProperty("_Smoothness")) cachedDirtMat.SetFloat("_Smoothness", 0.1f);
+            instanceDirtMat = new Material(shader);
+            if (instanceDirtMat.HasProperty("_Smoothness")) instanceDirtMat.SetFloat("_Smoothness", 0.1f);
         }
-        return cachedDirtMat;
+        ApplyDirtColor(instanceDirtMat, boulderColor);
+        return instanceDirtMat;
+    }
+
+    static void ApplyDirtColor(Material mat, Color color)
+    {
+        mat.color = color;
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
     }
 
     static Material GetSparkMaterial()

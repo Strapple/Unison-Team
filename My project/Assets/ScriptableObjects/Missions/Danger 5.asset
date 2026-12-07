@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a78ffc33c780074a80fe63732ebbc4b, type: 3}
   m_Name: Danger 5
   m_EditorClassIdentifier: Assembly-CSharp::MissionData
-  missionTitle: PLN MATI
+  missionTitle: Rumah Korslet
   description: 'WOOOO EDAN PLN, Hasil laut di penyimpanan mulai berbau dan Pedagang
     pasar rugi besar karena dagangan busuk dan Ternak mati kepanasan, karena daging
     tidak dapat disimpan. '
