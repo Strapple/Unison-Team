@@ -117,6 +117,9 @@ public class MiniGameManager : MonoBehaviour
 
     void UpdateEstimatesUI()
     {
+        CozyShopNeedsPanel cozyNeeds = FindFirstObjectByType<CozyShopNeedsPanel>(FindObjectsInactive.Include);
+        if (cozyNeeds != null) cozyNeeds.RefreshNeeds();
+
         if (txtEstimates == null) return;
         System.Collections.Generic.HashSet<string> neededItems = new System.Collections.Generic.HashSet<string>();
         foreach (MissionData mission in GameManager.Instance.dailyMissions)
@@ -124,8 +127,8 @@ public class MiniGameManager : MonoBehaviour
             if (!string.IsNullOrEmpty(mission.correctItemName)) neededItems.Add(mission.correctItemName);
         }
 
-        if (neededItems.Count == 0) txtEstimates.text = "Estimasi Kebutuhan: -";
-        else txtEstimates.text = $"<color=yellow>Kebutuhan Hari Ini:\n{string.Join(", ", neededItems)}</color>";
+        if (neededItems.Count == 0) txtEstimates.text = "Kebutuhan Hari Ini: -";
+        else txtEstimates.text = $"Kebutuhan Hari Ini:\n{string.Join(", ", neededItems)}";
     }
 
     public int GetItemPrice(string itemName)

@@ -137,14 +137,17 @@ public class GameManager : MonoBehaviour
 
     public MissionData GetCurrentMission()
     {
-        if (dailyMissions != null && currentMissionIndex < dailyMissions.Count)
-            return dailyMissions[currentMissionIndex];
+        if (dailyMissions != null && dailyMissions.Count > 0)
+        {
+            int idx = Mathf.Clamp(currentMissionIndex, 0, dailyMissions.Count - 1);
+            return dailyMissions[idx];
+        }
         return null;
     }
 
     public bool IsAllMissionsCompleted()
     {
-        return currentMissionIndex >= dailyMissions.Count;
+        return dailyMissions == null || dailyMissions.Count == 0;
     }
 
     public void SetupDailyMissions(List<MissionData> missions)
@@ -204,7 +207,12 @@ public class GameManager : MonoBehaviour
 
     public void ProcessMissionOutcome(bool isCorrect)
     {
-        MissionData current = GetCurrentMission();
+        ProcessSpecificMissionOutcome(GetCurrentMission(), isCorrect);
+    }
+
+    public void ProcessSpecificMissionOutcome(MissionData targetMission, bool isCorrect)
+    {
+        MissionData current = targetMission != null ? targetMission : GetCurrentMission();
         if (current == null) return;
 
         lastMissionTitle = current.missionTitle;
@@ -233,10 +241,18 @@ public class GameManager : MonoBehaviour
             AddTrust(-10);
         }
 
-        currentMissionIndex++;
+        // Hapus misi yang sudah ditangani agar klik tanda seru (!) dalam urutan bebas selalu sinkron
+        int completedIdx = dailyMissions.IndexOf(current);
+        if (completedIdx != -1)
+            dailyMissions.RemoveAt(completedIdx);
 
-        // Kita tidak perlu ActivateMarkerForMission lagi di sini
-        // Karena coroutine SpawnMissionsRoutine sudah mengurus semuanya.
+        currentMissionIndex = 0;
+
+        if (IsAllMissionsCompleted())
+        {
+            MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+            if (timer != null) timer.StopAllTimers();
+        }
     }
 
     private void ActivateMarkerForMission(MissionData mission)
@@ -335,7 +351,13 @@ public class GameManager : MonoBehaviour
         if (hud != null)
         {
             hud.UpdateHUD();
+            hud.UpdateReportNotif();
             hud.CheckEndDayCondition();
+        }
+        if (IsAllMissionsCompleted())
+        {
+            MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+            if (timer != null) timer.StopAllTimers();
         }
     }
 

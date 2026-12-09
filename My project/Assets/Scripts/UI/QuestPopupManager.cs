@@ -53,6 +53,11 @@ public class QuestPopupManager : MonoBehaviour
 
     public void OpenPopup()
     {
+        OpenPopupForMarker(null);
+    }
+
+    public void OpenPopupForMarker(QuestMarker clickedMarker)
+    {
         if (TutorialManager.Instance != null && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenTruck))
             return;
 
@@ -62,7 +67,20 @@ public class QuestPopupManager : MonoBehaviour
             return;
         }
 
-        currentMission = GameManager.Instance.GetCurrentMission();
+        if (clickedMarker != null && clickedMarker.missionToComplete != null)
+        {
+            currentMission = clickedMarker.missionToComplete;
+            if (GameManager.Instance != null && GameManager.Instance.dailyMissions != null)
+            {
+                int idx = GameManager.Instance.dailyMissions.IndexOf(currentMission);
+                if (idx >= 0) GameManager.Instance.currentMissionIndex = idx;
+            }
+        }
+        else
+        {
+            currentMission = GameManager.Instance.GetCurrentMission();
+        }
+
         if (currentMission == null)
         {
             if (logText != null) logText.text = "Kurir: 'Tidak ada report yang tersedia saat ini.'";
@@ -82,16 +100,19 @@ public class QuestPopupManager : MonoBehaviour
             card.UpdateStockUI();
         }
 
-        activeMarker = null;
+        activeMarker = clickedMarker;
         QuestMarker fallbackMarker = null;
-        QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
-        foreach (var m in allMarkers)
+        if (activeMarker == null)
         {
-            if (m.gameObject.scene.rootCount == 0) continue;
-            if (m.missionToComplete == currentMission)
+            QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
+            foreach (var m in allMarkers)
             {
-                if (m.gameObject.activeInHierarchy) { activeMarker = m; break; }
-                if (fallbackMarker == null) fallbackMarker = m;
+                if (m.gameObject.scene.rootCount == 0) continue;
+                if (m.missionToComplete == currentMission)
+                {
+                    if (m.gameObject.activeInHierarchy) { activeMarker = m; break; }
+                    if (fallbackMarker == null) fallbackMarker = m;
+                }
             }
         }
 
@@ -196,9 +217,11 @@ public class QuestPopupManager : MonoBehaviour
         else if (currentMission.correctItemName == "Kesehatan") isCorrect = (countKesehatan == currentMission.correctAmount && countPangan == 0 && countBangunan == 0 && countDarurat == 0);
         else if (currentMission.correctItemName == "Darurat") isCorrect = (countDarurat == currentMission.correctAmount && countPangan == 0 && countBangunan == 0 && countKesehatan == 0);
 
-        GameManager.Instance.ProcessMissionOutcome(isCorrect);
+        GameManager.Instance.ProcessSpecificMissionOutcome(currentMission, isCorrect);
 
-        if (isCorrect && logText != null) logText.text = "Warga: 'Terima kasih banyak! Bantuanmu sangat tepat.'";
+        if (CommentPopupManager.Instance != null)
+            CommentPopupManager.Instance.PushDeliveryReaction(isCorrect);
+        else if (isCorrect && logText != null) logText.text = "Warga: 'Terima kasih banyak! Bantuanmu sangat tepat.'";
         else if (!isCorrect && logText != null) logText.text = "Warga: 'Ini bukan yang kami butuhkan...' (Trust -10%)";
 
         if (isCorrect)
@@ -224,7 +247,7 @@ public class QuestPopupManager : MonoBehaviour
         }
 
         HUDManager hud = FindFirstObjectByType<HUDManager>();
-        if (hud != null) { hud.UpdateReportNotif(); hud.UpdateHUD(); }
+        if (hud != null) { hud.UpdateReportNotif(); hud.UpdateHUD(); hud.CheckEndDayCondition(); }
 
         if (truckWaypoint != null)
         {
