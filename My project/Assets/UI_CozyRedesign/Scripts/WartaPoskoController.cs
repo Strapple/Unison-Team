@@ -77,19 +77,9 @@ public class WartaPoskoController : MonoBehaviour
 
     public void SwitchTab(bool showUtama)
     {
-        if (panelUtama != null) panelUtama.SetActive(showUtama);
-        if (panelKomentar != null) panelKomentar.SetActive(!showUtama);
-
-        Color activeBg = Hex("#FFFBF2");
-        Color inactiveBg = new Color(0.168f, 0.204f, 0.188f, 0.90f);
-        Color activeTxt = Hex("#2B3430");
-        Color inactiveTxt = Hex("#F4ECE0");
-
-        if (imgTabUtamaBg != null) imgTabUtamaBg.color = showUtama ? activeBg : inactiveBg;
-        if (txtTabUtamaLabel != null) txtTabUtamaLabel.color = showUtama ? activeTxt : inactiveTxt;
-
-        if (imgTabKomentarBg != null) imgTabKomentarBg.color = !showUtama ? activeBg : inactiveBg;
-        if (txtTabKomentarLabel != null) txtTabKomentarLabel.color = !showUtama ? activeTxt : inactiveTxt;
+        // Compact Single-Page Warta Posko mode: keep Laporan Utama visible and hide verbose 2nd tab
+        if (panelUtama != null) panelUtama.SetActive(true);
+        if (panelKomentar != null) panelKomentar.SetActive(false);
     }
 
     public void RefreshFromGameManager()
@@ -103,69 +93,83 @@ public class WartaPoskoController : MonoBehaviour
         int cost = GameManager.Instance.lastMissionCost;
         int income = GameManager.Instance.lastMissionProfit;
         int donasi = GameManager.Instance.bonusDonasi;
-        int netProfit = (income + donasi) - cost;
-        int trustDelta = GameManager.Instance.lastMissionTrustGained;
         int totalTrust = Mathf.Clamp(GameManager.Instance.currentTrust, 0, 100);
         int wallet = GameManager.Instance.currentMoney;
+        int walletBefore = Mathf.Max(0, GameManager.Instance.dayStartMoney);
+        int netProfit = wallet - walletBefore;
+        int trustBefore = Mathf.Clamp(GameManager.Instance.dayStartTrust, 0, 100);
+        int trustDelta = totalTrust - trustBefore;
 
         bool isGoodDay = (netProfit >= 0 && trustDelta >= 0 && failCount <= successCount);
         string issueCode = day < 10 ? $"0{day}" : day.ToString();
 
         if (txtBigIssueNum != null) txtBigIssueNum.text = issueCode;
-        if (txtEmblemIssue != null) txtEmblemIssue.text = issueCode;
-        if (txtIssueSub != null) txtIssueSub.text = $"HARI KE-{day}";
-        if (txtSidebarDay != null) txtSidebarDay.text = $"Posko Siaga  •  Hari Ke-{day}";
-        if (txtActiveDayPill != null) txtActiveDayPill.text = $"Hari {day}";
+        if (txtEmblemIssue != null) txtEmblemIssue.text = $"Edisi {issueCode}";
+        if (txtIssueSub != null) txtIssueSub.text = $"Hari {day}";
+        if (txtSidebarDay != null) txtSidebarDay.text = $"Edisi {issueCode} · Hari {day}";
+        if (txtActiveDayPill != null) txtActiveDayPill.text = $"Edisi {issueCode} · Hari {day}";
 
-        if (txtMissionsVal != null) txtMissionsVal.text = $"{successCount} / {totalMissions} Bencana";
-        if (txtBalanceVal != null) txtBalanceVal.text = $"${wallet}";
+        if (txtMissionsVal != null) txtMissionsVal.text = $"{successCount} / {totalMissions}";
+        if (txtBalanceVal != null) txtBalanceVal.text = $"${walletBefore} → ${wallet}";
 
         string trustSign = trustDelta > 0 ? "+" : "";
         if (txtTrustDeltaBig != null)
         {
-            txtTrustDeltaBig.text = $"{trustSign}{trustDelta}%";
-            txtTrustDeltaBig.color = trustDelta >= 0 ? Hex("#2E7D50") : Hex("#B53E31");
+            txtTrustDeltaBig.gameObject.SetActive(true);
+            txtTrustDeltaBig.transform.SetAsLastSibling();
+            txtTrustDeltaBig.text = $"{trustBefore}% → {totalTrust}%";
+            txtTrustDeltaBig.color = trustDelta >= 0 ? Hex("#3B2F23") : Hex("#C95644");
         }
 
-        string trustTier = totalTrust >= 70 ? "Sangat Baik" : (totalTrust >= 40 ? "Stabil" : "Kritis");
         if (txtTrustScoreLabel != null)
         {
-            txtTrustScoreLabel.text = $"{totalTrust}% ({trustTier})";
-            txtTrustScoreLabel.color = totalTrust >= 40 ? Hex("#2E7D50") : Hex("#B53E31");
+            txtTrustScoreLabel.text = $"{trustSign}{trustDelta}%";
+            txtTrustScoreLabel.color = trustDelta > 0 ? Hex("#4B7F52") : (trustDelta < 0 ? Hex("#C95644") : Hex("#6E5C4A"));
         }
         if (imgTrustBarFill != null)
         {
-            imgTrustBarFill.fillAmount = totalTrust / 100f;
-            imgTrustBarFill.color = totalTrust >= 40 ? Hex("#45A86E") : Hex("#E05D4E");
+            float fillRatio = Mathf.Clamp01(totalTrust / 100f);
+            imgTrustBarFill.type = UnityEngine.UI.Image.Type.Filled;
+            imgTrustBarFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            imgTrustBarFill.fillOrigin = 0;
+            imgTrustBarFill.fillAmount = fillRatio;
+            var fillRt = imgTrustBarFill.rectTransform;
+            fillRt.anchorMin = new Vector2(0f, 0f);
+            fillRt.anchorMax = new Vector2(fillRatio, 1f);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            imgTrustBarFill.enabled = totalTrust > 0;
+            imgTrustBarFill.color = totalTrust >= 40 ? Hex("#4B7F52") : Hex("#C95644");
         }
+
+        if (txtStampStatus != null && txtStampStatus.transform.parent != null)
+            txtStampStatus.transform.parent.SetAsLastSibling();
+        if (imgFinanceBadgeBg != null)
+            imgFinanceBadgeBg.transform.SetAsLastSibling();
+
+        if (imgStickerBg != null) imgStickerBg.gameObject.SetActive(false);
 
         if (isGoodDay)
         {
-            if (txtStampStatus != null) { txtStampStatus.text = "Kerja Bagus!"; txtStampStatus.color = Hex("#2E7D50"); }
-            if (txtStampNote != null) txtStampNote.text = "Distribusi logistik hari ini berjalan lancar & warga terbantu.";
-            if (imgStickerBg != null) imgStickerBg.color = Hex("#E59F2E");
-            if (txtStickerLabel != null) txtStickerLabel.text = "KERJA BAGUS!";
-            if (txtHeroHeadline != null) txtHeroHeadline.text = $"Hari {day}: Posko Tanggap Darurat Banjir Pujian Warga Desa!";
-            if (txtHeroSummary != null) txtHeroSummary.text = "Kupas tuntas Warta Posko! Penanganan bencana hari ini memuaskan—cek neraca dana dan suara warga di bawah.";
-            if (imgFinanceBadgeBg != null) imgFinanceBadgeBg.color = Hex("#E3F5E8");
-            if (txtFinanceBadge != null) { txtFinanceBadge.text = "Untung"; txtFinanceBadge.color = Hex("#2E7D50"); }
-            if (imgTrustQuoteBg != null) imgTrustQuoteBg.color = Hex("#E3F5E8");
-            if (txtTrustQuote != null) { txtTrustQuote.text = "\"Truk bantuan datang tepat waktu, warga merasa sangat aman!\""; txtTrustQuote.color = Hex("#2E7D50"); }
-            PopulateFeed(day, true, successCount, failCount, netProfit);
+            if (txtStampStatus != null) { txtStampStatus.text = "Terkendali"; txtStampStatus.color = Hex("#4B7F52"); }
+            if (txtStampNote != null) txtStampNote.text = $"{failCount} terlewat";
+            if (txtHeroHeadline != null) txtHeroHeadline.text = $"Bantuan tiba tepat waktu, warga mulai tenang";
+            if (txtHeroSummary != null) txtHeroSummary.text = "";
+            if (imgFinanceBadgeBg != null) imgFinanceBadgeBg.color = Hex("#E5F0E6");
+            if (txtFinanceBadge != null) { txtFinanceBadge.text = $"+${Mathf.Max(0, netProfit)}"; txtFinanceBadge.color = Hex("#4B7F52"); }
+            if (imgTrustQuoteBg != null) imgTrustQuoteBg.color = Hex("#EFE6D2");
+            if (txtTrustQuote != null) { txtTrustQuote.text = "\"Truk datang tepat waktu dengan barang yang dibutuhkan warga.\"  —  Bu Sari"; txtTrustQuote.color = Hex("#3B2F23"); }
         }
         else
         {
-            if (txtStampStatus != null) { txtStampStatus.text = "Evaluasi"; txtStampStatus.color = Hex("#B53E31"); }
-            if (txtStampNote != null) txtStampNote.text = "Perlu percepatan kirim bantuan & siapkan stok logistik lebih awal.";
-            if (imgStickerBg != null) imgStickerBg.color = Hex("#E05D4E");
-            if (txtStickerLabel != null) txtStickerLabel.text = "DARURAT!";
-            if (txtHeroHeadline != null) txtHeroHeadline.text = $"Hari {day}: Tantangan Berat! Warga Menunggu Bantuan Lebih Cepat";
-            if (txtHeroSummary != null) txtHeroSummary.text = "Laporan Warta Posko: Beberapa kebutuhan darurat hari ini belum tertangani maksimal—evaluasi stok untuk besok.";
-            if (imgFinanceBadgeBg != null) imgFinanceBadgeBg.color = Hex("#FDE8E4");
-            if (txtFinanceBadge != null) { txtFinanceBadge.text = netProfit >= 0 ? "Stabil" : "Rugi"; txtFinanceBadge.color = Hex("#B53E31"); }
-            if (imgTrustQuoteBg != null) imgTrustQuoteBg.color = Hex("#FDE8E4");
-            if (txtTrustQuote != null) { txtTrustQuote.text = "\"Warga berharap besok stok bantuan di Posko bisa dikirim lebih cepat.\""; txtTrustQuote.color = Hex("#B53E31"); }
-            PopulateFeed(day, false, successCount, failCount, netProfit);
+            if (txtStampStatus != null) { txtStampStatus.text = "Evaluasi"; txtStampStatus.color = Hex("#C95644"); }
+            if (txtStampNote != null) txtStampNote.text = $"{failCount} terlewat";
+            if (txtHeroHeadline != null) txtHeroHeadline.text = $"Sebagian dusun masih menunggu kiriman bantuan";
+            if (txtHeroSummary != null) txtHeroSummary.text = "";
+            if (imgFinanceBadgeBg != null) imgFinanceBadgeBg.color = Hex("#F8EAE7");
+            if (txtFinanceBadge != null) { txtFinanceBadge.text = $"{(netProfit >= 0 ? "+" : "-")}${Mathf.Abs(netProfit)}"; txtFinanceBadge.color = Hex("#C95644"); }
+            if (imgTrustQuoteBg != null) imgTrustQuoteBg.color = Hex("#EFE6D2");
+            if (txtTrustQuote != null) { txtTrustQuote.text = "\"Warga berharap besok bantuan bisa dikirim lebih cepat.\"  —  Pak Wiryo"; txtTrustQuote.color = Hex("#3B2F23"); }
         }
     }
 
@@ -173,35 +177,35 @@ public class WartaPoskoController : MonoBehaviour
     {
         string[] titles = good
             ? new[] {
-                "Truk Posko Datang Secepat Kilat, Warga Desa Lega!",
-                $"Rilis Resmi Posko: {successCount} Misi Hari Ke-{day} Berhasil Tuntas!",
-                "Koordinasi Logistik Hari Ini Jadi Contoh Bagi Desa Sebelah"
+                "Kiriman logistik tiba sesuai jadwal di pos dusun",
+                $"Catatan posko: {successCount} misi hari ke-{day} selesai",
+                "Koordinasi pengiriman hari ini menjaga stok tetap stabil"
             }
             : new[] {
-                $"Warga Menunggu Bantuan Logistik Hari Ke-{day} Lebih Cepat!",
-                $"Laporan Resmi Posko: Evaluasi Distribusi Hari Ke-{day}",
-                "Tips Warga: Beli Stok Sesuai Kebutuhan Hari Ini di Toko!"
+                $"Warga dusun menunggu bantuan hari ke-{day} lebih cepat",
+                $"Evaluasi posko: distribusi logistik hari ke-{day}",
+                "Catatan persiapan: cek kebutuhan barang di panduan"
             };
 
         string[] excerpts = good
             ? new[] {
-                "Baru saja laporan masuk, truk bantuan langsung tiba dengan barang yang tepat. Terima kasih tim Posko!",
-                $"[Pengumuman Resmi] Distribusi hari ke-{day} berjalan lancar dengan hasil bersih +${Mathf.Max(0, netProfit)} untuk kas desa.",
-                "Kalau stok obat, pangan, dan bahan bangunan siap sejak pagi, semua bencana langsung beres!"
+                "Laporan warga langsung ditindaklanjuti dan barang yang datang sesuai kebutuhan di lapangan.",
+                $"Distribusi hari ke-{day} tercatat lancar dengan selisih kas bersih +${Mathf.Max(0, netProfit)} untuk operasional besok.",
+                "Menyiapkan stok obat, pangan, dan bahan bangunan sejak pagi membantu pengiriman selesai tanpa kendala."
             }
             : new[] {
-                $"Hari ini masih ada {Mathf.Max(1, failCount)} laporan yang terlewat atau kurang tepat. Semoga besok lebih sigap ya!",
-                $"[Pengumuman Resmi] Posko mencatat hasil bersih {(netProfit >= 0 ? "+" : "-")}${Mathf.Abs(netProfit)}. Kami akan perbaiki stok besok.",
-                "Jangan lupa cek Guidebook sebelum kirim truk supaya jumlah dan jenis barang pas dengan permintaan warga."
+                $"Hari ini masih ada {Mathf.Max(1, failCount)} laporan yang terlewat atau kurang tepat. Warga menunggu perbaikan besok.",
+                $"Posko mencatat selisih kas {(netProfit >= 0 ? "+" : "-")}${Mathf.Abs(netProfit)} pada hari ke-{day}. Prioritas stok perlu ditinjau ulang.",
+                "Periksa panduan barang sebelum mengirim truk agar jenis dan jumlah bantuan sesuai permintaan dusun."
             };
 
         string[] authors = good
-            ? new[] { "BuSiti_Apotek", "HumasPosko  [Resmi]", "PakRT_Timur" }
-            : new[] { "WargaDesaBarat", "HumasPosko  [Resmi]", "PakRT_Timur" };
+            ? new[] { "Bu Sari · Bidan Desa", "Catatan Resmi Posko", "Pak RT · Dusun Timur" }
+            : new[] { "Warga · Dusun Barat", "Catatan Resmi Posko", "Pak RT · Dusun Timur" };
 
         string[] stats = good
-            ? new[] { "28.940 Suka   •   63 Komentar", "34.120 Suka   •   95 Komentar", "21.500 Suka   •   48 Komentar" }
-            : new[] { "12.480 Suka   •   84 Komentar", "9.320 Suka   •   41 Komentar", "15.910 Suka   •   112 Komentar" };
+            ? new[] { $"Hari {day} · 24 pembaca", $"Hari {day} · Arsip posko", $"Hari {day} · 18 pembaca" }
+            : new[] { $"Hari {day} · 31 pembaca", $"Hari {day} · Arsip posko", $"Hari {day} · 22 pembaca" };
 
         for (int i = 0; i < 3; i++)
         {

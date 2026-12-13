@@ -10,6 +10,8 @@ public class UIPopupJuice : MonoBehaviour
     public float duration = 0.22f;
     public float startScaleMultiplier = 0.85f;
     public bool fadeAlpha = true;
+    [Tooltip("Use smooth ease-out without overshoot bounce (for editorial / full-screen panels).")]
+    public bool useCalmEase = false;
 
     private Vector3 baseScale;
     private CanvasGroup canvasGroup;
@@ -57,10 +59,19 @@ public class UIPopupJuice : MonoBehaviour
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
 
-            // EaseOutBack curve for snappy overshoot
-            float c1 = 1.70158f;
-            float c3 = c1 + 1f;
-            float eased = 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
+            float eased;
+            if (useCalmEase)
+            {
+                // Smooth cubic ease-out, zero overshoot
+                eased = 1f - Mathf.Pow(1f - t, 3f);
+            }
+            else
+            {
+                // EaseOutBack curve for snappy overshoot
+                float c1 = 1.70158f;
+                float c3 = c1 + 1f;
+                eased = 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
+            }
 
             float scale = Mathf.LerpUnclamped(startScaleMultiplier, 1f, eased);
             transform.localScale = baseScale * scale;

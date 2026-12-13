@@ -25,8 +25,8 @@ public class DisasterAlertBanner : MonoBehaviour
     public UnityEngine.UI.Image imgEdgeGlow;
 
     [Header("Timing")]
-    public float displayDuration = 7.5f;
-    public float edgeGlowDuration = 3.5f;
+    public float displayDuration = 3.5f;
+    public float edgeGlowDuration = 0f;
 
     private MissionData lastAnnouncedMission;
     private float showTimer = 0f;
@@ -137,7 +137,7 @@ public class DisasterAlertBanner : MonoBehaviour
         if (mission == null) return;
 
         if (txtKicker != null)
-            txtKicker.text = $"LAPORAN BENCANA BARU!  •  {mission.missionType.ToString().ToUpper()}";
+            txtKicker.text = "Bencana baru";
 
         if (txtTitle != null)
             txtTitle.text = mission.missionTitle;
@@ -145,8 +145,7 @@ public class DisasterAlertBanner : MonoBehaviour
         if (txtSubtitle != null)
         {
             int estReward = mission.profitUang + (mission.correctAmount * mission.hargaPangan);
-            string loc = string.IsNullOrEmpty(mission.locationDesc) ? "Cek tanda (!) di peta" : mission.locationDesc;
-            txtSubtitle.text = $"{loc}  •  Reward +${estReward} & +{mission.rewardTrust}% Trust";
+            txtSubtitle.text = $"+${estReward}  ·  +{mission.rewardTrust}% Trust";
         }
 
         if (imgThumbnail != null)

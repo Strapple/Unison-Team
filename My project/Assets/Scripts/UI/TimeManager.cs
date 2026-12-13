@@ -16,6 +16,11 @@ public class TimeManager : MonoBehaviour
     private float timer = 0f;
     private bool hasTriggeredDayEnd = false;
 
+    /// <summary>0..1 progress within the current in-game hour for accurate analog clock hands.</summary>
+    public float HourProgress => realSecondsPerGameHour > 0f ? Mathf.Clamp01(timer / realSecondsPerGameHour) : 0f;
+    public float ExactHour12 => (currentHour % 12) + HourProgress;
+    public float ExactMinutes => HourProgress * 60f;
+
     void Awake()
     {
         if (Instance == null) Instance = this;
@@ -65,7 +70,7 @@ public class TimeManager : MonoBehaviour
         if (txtTimeDisplay != null)
         {
             string amPm = isPM ? "PM" : "AM";
-            txtTimeDisplay.text = $"{currentHour}\n{amPm}";
+            txtTimeDisplay.text = $"{currentHour} {amPm}";
         }
     }
 

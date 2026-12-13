@@ -22,6 +22,8 @@ public class GameManager : MonoBehaviour
     public int lastMissionCost = 0;
     public int lastMissionProfit = 0;
     public int lastMissionTrustGained = 0;
+    public int dayStartTrust = 50;
+    public int dayStartMoney = 300;
     public string lastMissionTitle = "";
     public int dailySuccessCount = 0;
     public int dailyFailCount = 0;
@@ -67,6 +69,8 @@ public class GameManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            dayStartTrust = currentTrust;
+            dayStartMoney = currentMoney;
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
         }
@@ -84,6 +88,8 @@ public class GameManager : MonoBehaviour
         lastMissionCost = 0;
         lastMissionProfit = 0;
         lastMissionTrustGained = 0;
+        dayStartTrust = currentTrust;
+        dayStartMoney = currentMoney;
         lastMissionTitle = "";
         dailySuccessCount = 0;
         dailyFailCount = 0;
@@ -109,6 +115,8 @@ public class GameManager : MonoBehaviour
         currentMoney = 300;
         currentTrust = 50;
         currentDay = 1;
+        dayStartTrust = currentTrust;
+        dayStartMoney = currentMoney;
 
         inventoryPangan = 0;
         inventoryBangunan = 0;
@@ -118,6 +126,8 @@ public class GameManager : MonoBehaviour
         lastMissionCost = 0;
         lastMissionProfit = 0;
         lastMissionTrustGained = 0;
+        dayStartTrust = currentTrust;
+        dayStartMoney = currentMoney;
         lastMissionTitle = "";
         dailySuccessCount = 0;
         dailyFailCount = 0;
@@ -156,6 +166,8 @@ public class GameManager : MonoBehaviour
         currentMissionIndex = 0;
         dailySuccessCount = 0;
         dailyFailCount = 0;
+        dayStartTrust = currentTrust;
+        dayStartMoney = currentMoney;
         DeactivateAllMarkers();
     }
 
@@ -237,8 +249,9 @@ public class GameManager : MonoBehaviour
         {
             dailyFailCount++;
             totalQuestWrong++;
-            lastMissionTrustGained -= 10;
+            int prevTrust = currentTrust;
             AddTrust(-10);
+            lastMissionTrustGained += (currentTrust - prevTrust);
         }
 
         // Hapus misi yang sudah ditangani agar klik tanda seru (!) dalam urutan bebas selalu sinkron
@@ -318,8 +331,10 @@ public class GameManager : MonoBehaviour
 
         dailyFailCount++;
         totalQuestAbandoned++;
-        lastMissionTrustGained -= 20;
+        int prevTrust = currentTrust;
         AddTrust(-20);
+        lastMissionTrustGained += (currentTrust - prevTrust);
+        CommentPopupManager.Instance?.PushSystemAlert($"\"{failedMission.missionTitle} terlewat! Warga kecewa karena bantuan tidak datang.\"");
 
         QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
         foreach (QuestMarker marker in allMarkers)

@@ -9,6 +9,10 @@ public class MissionTimer : MonoBehaviour
     public Transform contentParent;
     public GameObject timerSlotPrefab;
 
+    [Header("Dispatch Radial Pin Mode")]
+    [Tooltip("When true, hides the legacy sidebar timer list because countdowns render radially on each map pin.")]
+    public bool useRadialMapCountdown = true;
+
     private List<TimerSlotUI> activeSlots = new List<TimerSlotUI>();
     private List<float> timeRemaining = new List<float>();
     private List<MissionData> activeMissions = new List<MissionData>();
@@ -65,7 +69,7 @@ public class MissionTimer : MonoBehaviour
         activeMissions.Clear();
         isMissionRunning.Clear();
 
-        if (timerContainer != null) timerContainer.SetActive(true);
+        if (timerContainer != null) timerContainer.SetActive(!useRadialMapCountdown);
 
         for (int i = 0; i < missions.Count; i++)
         {
@@ -94,8 +98,24 @@ public class MissionTimer : MonoBehaviour
         if (index != -1 && index < activeSlots.Count)
         {
             isMissionRunning[index] = true; // Nyalakan hitungan mundur
-            activeSlots[index].Show();      // Tampilkan UI Bar
+            if (!useRadialMapCountdown) activeSlots[index].Show();
         }
+    }
+
+    public bool TryGetMissionTime(MissionData mission, out float remaining, out float total, out bool running)
+    {
+        remaining = 0f;
+        total = 0f;
+        running = false;
+        if (mission == null) return false;
+
+        int index = activeMissions.IndexOf(mission);
+        if (index == -1) return false;
+
+        remaining = timeRemaining[index];
+        total = mission.timeLimitInSeconds;
+        running = isMissionRunning[index];
+        return true;
     }
 
     public void StopSpecificTimer(MissionData finishedMission)

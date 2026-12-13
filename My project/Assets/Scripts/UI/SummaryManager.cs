@@ -58,21 +58,21 @@ public class SummaryManager : MonoBehaviour
 
         int netProfit = (income + donasi) - cost;
 
-        txtMissionTitle.text = $"LAPORAN HARI KE-{day}\nMisi Berhasil: {successCount}  |  Misi Gagal: {failCount}";
-        txtCost.text = $"Biaya Belanja: -${cost}";
+        txtMissionTitle.text = $"Ringkasan Hari ke-{day}  ·  {successCount} berhasil, {failCount} gagal";
+        txtCost.text = $"Biaya belanja: -${cost}";
 
         if (donasi > 0)
-            txtRevenue.text = $"Pendapatan Misi: +${income} (+Donasi ${donasi})";
+            txtRevenue.text = $"Pendapatan misi: +${income} (+Donasi ${donasi})";
         else
-            txtRevenue.text = $"Pendapatan Misi: +${income}";
+            txtRevenue.text = $"Pendapatan misi: +${income}";
 
         if (netProfit >= 0)
-            txtProfit.text = $"Profit Bersih: +${netProfit}";
+            txtProfit.text = $"Selisih kas: +${netProfit}";
         else
-            txtProfit.text = $"Kerugian: -${Mathf.Abs(netProfit)}";
+            txtProfit.text = $"Selisih kas: -${Mathf.Abs(netProfit)}";
 
         string trustSign = trust > 0 ? "+" : "";
-        txtTrust.text = $"Perubahan Trust: {trustSign}{trust}% (Total: {totalTrust}%)";
+        txtTrust.text = $"Perubahan hari ini: {trustSign}{trust}%  (Total {totalTrust}%)";
     }
 
     public void OnLanjutClicked()
@@ -121,19 +121,19 @@ public class SummaryManager : MonoBehaviour
         tamatPanel.transform.SetAsLastSibling();
 
         if (txtTamatHeader != null)
-            txtTamatHeader.text = "SELAMAT!";
+            txtTamatHeader.text = "Tugas Posko Selesai";
 
         if (txtTamatSubtitle != null)
-            txtTamatSubtitle.text = $"Kamu telah menamatkan seluruh {GameManager.Instance.currentDay} hari!";
+            txtTamatSubtitle.text = $"Seluruh {GameManager.Instance.currentDay} hari distribusi bantuan telah dituntaskan";
 
         if (txtTamatSuccess != null)
-            txtTamatSuccess.text = $"Quest Terselesaikan: {GameManager.Instance.totalQuestSuccess}";
+            txtTamatSuccess.text = $"Misi terselesaikan: {GameManager.Instance.totalQuestSuccess}";
 
         if (txtTamatWrong != null)
-            txtTamatWrong.text = $"Salah Mengerjakan: {GameManager.Instance.totalQuestWrong}";
+            txtTamatWrong.text = $"Barang tidak tepat: {GameManager.Instance.totalQuestWrong}";
 
         if (txtTamatAbandoned != null)
-            txtTamatAbandoned.text = $"Ditinggalkan (Habis Waktu): {GameManager.Instance.totalQuestAbandoned}";
+            txtTamatAbandoned.text = $"Misi terlewat: {GameManager.Instance.totalQuestAbandoned}";
     }
 
     /// <summary>
