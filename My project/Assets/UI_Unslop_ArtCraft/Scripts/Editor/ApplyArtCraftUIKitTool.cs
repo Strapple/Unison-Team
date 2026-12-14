@@ -8,6 +8,7 @@ namespace Nourish.ArtCraft.Editor
     public static class ApplyArtCraftUIKitTool
     {
         private const string GameplayScenePath = "Assets/Scenes/Gameplay.unity";
+        private const string MainMenuScenePath = "Assets/Scenes/Main Menu.unity";
         private const string SpritesDir = "Assets/UI_Unslop_ArtCraft/Sprites";
         private const string DisplayFontPath = "Assets/UI_CozyRedesign/Fonts/Fredoka-700.ttf";
         private const string BodyFontPath = "Assets/UI_CozyRedesign/Fonts/Nunito-700.ttf";
@@ -18,7 +19,7 @@ namespace Nourish.ArtCraft.Editor
         private static Sprite sMoney, sTrust, sClock, sCalendar;
         private static Sprite sReport, sGuidebook, sShop, sSetting;
         private static Sprite sTruck, sCheck, sClose, sStar;
-        private static Sprite sDispTrack, sDispRing, sDispCore, sDispExcl;
+        private static Sprite sDispTrack, sDispRing, sDispCore, sDispExcl, sDispPulse;
         private static Sprite sExpand, sCollapse;
         private static Sprite sMoneyBill, sTrustHappy, sTrustSmile, sTrustNeutral, sTrustSad;
         private static Sprite sSliderCapsule, sDayBadgePill;
@@ -55,6 +56,13 @@ namespace Nourish.ArtCraft.Editor
             GameObject commentBox = FindInScene(scene, "CommentBox");
             if (commentBox != null) PolishCommentBox(commentBox);
 
+            // 2d. Upgrade opening MissionListPanel & MissionDetailPanel (Canvas_Menu) to ArtCraft Posko Briefing look
+            GameObject canvasMenu = FindInScene(scene, "Canvas_Menu");
+            if (canvasMenu != null) PolishOpeningMenuPanels(canvasMenu);
+
+            // 2e. Upgrade QuestPopupPanel Selected Item Boxes (fix squashed icons with crisp 1:1 ArtCraft category icons)
+            PolishSelectedItemBoxes();
+
             // 3. Compact Single-Page Warta Posko (SummaryPanel) + Matching TamatPanel (Page 4 of FigCraft kit)
             GameObject summaryPanel = FindInScene(scene, "SummaryPanel");
             GameObject tamatPanel = FindInScene(scene, "TamatPanel");
@@ -82,9 +90,27 @@ namespace Nourish.ArtCraft.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+
+            // 7. Upgrade Main Menu.unity buttons & device-confirm panel to ArtCraft UI Kit, then return to Gameplay.unity
+            ApplyMainMenuButtonsInternal();
+            if (EditorSceneManager.GetActiveScene().path != GameplayScenePath)
+                EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+
             AssetDatabase.SaveAssets();
 
-            Debug.Log("[ApplyArtCraftUIKitTool] Applied ArtCraft Icon-First UI Kit, original fonts (akaPosse + Evereast), Dispatch radial map pins, and compact Warta Posko cleanly to Gameplay.unity.");
+            Debug.Log("[ApplyArtCraftUIKitTool] Applied ArtCraft UI Kit, Heartbeat Dispatch pins, Opening Briefing UI, and Main Menu buttons cleanly.");
+        }
+
+        [MenuItem("Nourish/Apply ArtCraft Main Menu Buttons")]
+        public static void ApplyMainMenuOnly()
+        {
+            ConfigureExportedSprites();
+            LoadKitAssets();
+            string prevScene = EditorSceneManager.GetActiveScene().path;
+            ApplyMainMenuButtonsInternal();
+            if (!string.IsNullOrEmpty(prevScene) && prevScene != MainMenuScenePath)
+                EditorSceneManager.OpenScene(prevScene, OpenSceneMode.Single);
+            AssetDatabase.SaveAssets();
         }
 
         private static void ConfigureExportedSprites()
@@ -140,7 +166,8 @@ namespace Nourish.ArtCraft.Editor
                 }
                 else if (assetPath.EndsWith("UI_PillFrame.png"))
                 {
-                    targetBorder = new Vector4(64, 32, 64, 32);
+                    // Clean 12px-radius pill exported at 2x (256x80): border 30px @ PPU 200 = 15px logical -> never pinches pointy!
+                    targetBorder = new Vector4(30, 30, 30, 30);
                     targetPpu = 200f;
                 }
                 else if (assetPath.EndsWith("UI_SliderCapsule.png"))
@@ -204,6 +231,7 @@ namespace Nourish.ArtCraft.Editor
             sDispRing = LoadSp("Dispatch_RingFill.png");
             sDispCore = LoadSp("Dispatch_Core.png");
             sDispExcl = LoadSp("Dispatch_Excl.png");
+            sDispPulse = LoadSp("Dispatch_PulseRing.png");
             sExpand = LoadSp("Icon_Expand.png");
             sCollapse = LoadSp("Icon_Collapse.png");
             sMoneyBill = LoadSp("Icon_MoneyBill.png");
@@ -224,7 +252,7 @@ namespace Nourish.ArtCraft.Editor
                 sMoney, sTrust, sClock, sCalendar,
                 sReport, sGuidebook, sShop, sSetting,
                 sTruck, sCheck, sClose, sStar,
-                sDispTrack, sDispRing, sDispCore, sDispExcl,
+                sDispTrack, sDispRing, sDispCore, sDispExcl, sDispPulse,
                 sExpand, sCollapse,
                 sMoneyBill, sTrustHappy, sTrustSmile, sTrustNeutral, sTrustSad,
                 sSliderCapsule, sDayBadgePill,
@@ -255,6 +283,7 @@ namespace Nourish.ArtCraft.Editor
                 overlay.dispatchRingFillSprite = sDispRing;
                 overlay.dispatchCoreSprite = sDispCore;
                 overlay.dispatchExclSprite = sDispExcl;
+                overlay.dispatchPulseRingSprite = sDispPulse;
                 overlay.iconCheckSprite = sCheck;
                 overlay.panelFrameSprite = sPanel;
                 overlay.iconPanganSprite = sPangan;
@@ -644,7 +673,7 @@ namespace Nourish.ArtCraft.Editor
                         SetStretchBottomText(kpiM.Find("Val"), 24, 16, 48, 56, "4 / 5", 40, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleLeft);
                     }
 
-                    // Middle card: Kas Posko
+                    // Middle card: Kas Posko (0 -> currentMoney (+delta) count-up)
                     var kpiB = finance.Find("KPI_Balance") as RectTransform;
                     if (kpiB != null)
                     {
@@ -655,22 +684,15 @@ namespace Nourish.ArtCraft.Editor
                         ApplyFrameSprite(kpiB.GetComponent<UnityEngine.UI.Image>(), sPanel, "#EFE6D2");
                         EnsureStatIcon(kpiB, "Icon_StatMoney", sMoneyBill != null ? sMoneyBill : sMoney);
                         SetStretchTopText(kpiB.Find("Lbl"), 72, 16, 26, 28, "Kas Posko", 17, Hex("#6E5C4A"), fBody, TextAnchor.MiddleLeft);
-                        SetStretchBottomText(kpiB.Find("Val"), 24, 16, 56, 52, "$300 → $420", 30, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleLeft);
+                        SetStretchBottomText(kpiB.Find("Val"), 24, 16, 48, 56, "$420  (+$120)", 34, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleLeft);
                     }
 
-                    // Position FinanceBadge cleanly inside bottom-left of Kas Posko card (always on top!)
+                    // Keep FinanceBadge inactive by default since (+delta) renders inline right beside the animated total
                     var badge = finance.Find("FinanceBadge") as RectTransform;
                     if (badge != null)
                     {
-                        badge.gameObject.SetActive(true);
-                        badge.anchorMin = new Vector2(0.515f, 0f);
-                        badge.anchorMax = new Vector2(0.515f, 0f);
-                        badge.pivot = new Vector2(0f, 0f);
-                        badge.anchoredPosition = new Vector2(24, 16);
-                        badge.sizeDelta = new Vector2(116, 32);
-                        badge.SetAsLastSibling();
+                        badge.gameObject.SetActive(false);
                         ApplyFrameSprite(badge.GetComponent<UnityEngine.UI.Image>(), sPill, "#E5F0E6");
-                        SetStretchFullText(badge.Find("Txt"), 8, 8, 2, 2, "+$120", 16, Hex("#4B7F52"), fDisplay, TextAnchor.MiddleCenter);
                     }
                 }
 
@@ -700,9 +722,11 @@ namespace Nourish.ArtCraft.Editor
                         meter.offsetMax = Vector2.zero;
                         ApplyFrameSprite(meter.GetComponent<UnityEngine.UI.Image>(), sPanel, "#EFE6D2");
                         EnsureStatIcon(meter, "Icon_StatTrust", sTrustSmile != null ? sTrustSmile : sTrust);
+                        var wartaFaceTr = meter.Find("Icon_StatTrust");
+                        var wartaFaceImg = wartaFaceTr != null ? wartaFaceTr.GetComponent<UnityEngine.UI.Image>() : null;
 
-                        SetStretchTopText(meter.Find("Lbl"), 72, 92, 26, 28, "Trust Warga", 17, Hex("#6E5C4A"), fBody, TextAnchor.MiddleLeft);
-                        SetStretchTopText(meter.Find("Txt_TrustScore"), 140, 22, 26, 28, "+20%", 18, Hex("#4B7F52"), fDisplay, TextAnchor.MiddleRight);
+                        SetStretchTopText(meter.Find("Lbl"), 72, 24, 26, 28, "Trust Warga", 17, Hex("#6E5C4A"), fBody, TextAnchor.MiddleLeft);
+                        SetChildActive(meter, "Txt_TrustScore", false);
 
                         var track = meter.Find("BarTrack") as RectTransform;
                         if (track != null)
@@ -718,20 +742,41 @@ namespace Nourish.ArtCraft.Editor
                                 if (sSliderCapsule != null) { trImg.sprite = sSliderCapsule; trImg.type = UnityEngine.UI.Image.Type.Sliced; }
                                 trImg.color = Hex("#DDD3C0");
                             }
+                            // Mask clips BarFill cleanly to the rounded capsule track at any percentage (even 1%-5%!)
+                            var mask = track.GetComponent<UnityEngine.UI.Mask>();
+                            if (mask == null) mask = track.gameObject.AddComponent<UnityEngine.UI.Mask>();
+                            mask.showMaskGraphic = true;
+
                             foreach (var fillImg in track.GetComponentsInChildren<UnityEngine.UI.Image>(true))
                             {
                                 if (fillImg.gameObject == track.gameObject) continue;
-                                if (sSliderCapsule != null)
-                                {
-                                    fillImg.sprite = sSliderCapsule;
-                                    fillImg.type = UnityEngine.UI.Image.Type.Sliced;
-                                }
+                                var frt = fillImg.rectTransform;
+                                frt.anchorMin = Vector2.zero;
+                                frt.anchorMax = Vector2.one;
+                                frt.offsetMin = Vector2.zero;
+                                frt.offsetMax = Vector2.zero;
+                                if (sSliderCapsule != null) fillImg.sprite = sSliderCapsule; // Non-null white sprite required for Image.Type.Filled; clipped cleanly by BarTrack Mask!
+                                fillImg.type = UnityEngine.UI.Image.Type.Filled;
+                                fillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+                                fillImg.fillOrigin = 0;
                             }
                         }
                         SetChildActive(meter, "Txt_Trust", false);
+
+                        // Wire dynamic Trust face icon on WartaPoskoController
+                        var wartaCtrl = summaryPanel.GetComponent<WartaPoskoController>();
+                        if (wartaCtrl != null)
+                        {
+                            wartaCtrl.imgTrustFaceIcon = wartaFaceImg;
+                            wartaCtrl.trustHappySprite = sTrustHappy;
+                            wartaCtrl.trustSmileSprite = sTrustSmile;
+                            wartaCtrl.trustNeutralSprite = sTrustNeutral;
+                            wartaCtrl.trustSadSprite = sTrustSad;
+                            EditorUtility.SetDirty(wartaCtrl);
+                        }
                     }
 
-                    // Position Txt_TrustDeltaBig ON TOP inside the Trust card (50% → 70%)
+                    // Position Txt_TrustDeltaBig ON TOP inside the Trust card (0% -> 70% (+20%))
                     var deltaBig = trust.Find("Txt_TrustDeltaBig") as RectTransform;
                     if (deltaBig != null)
                     {
@@ -740,9 +785,9 @@ namespace Nourish.ArtCraft.Editor
                         deltaBig.anchorMax = new Vector2(1f, 1f);
                         deltaBig.pivot = new Vector2(0.5f, 1f);
                         deltaBig.offsetMin = new Vector2(24, -142);
-                        deltaBig.offsetMax = new Vector2(-24, -82);
+                        deltaBig.offsetMax = new Vector2(-16, -80);
                         deltaBig.SetAsLastSibling();
-                        ApplyTextStyle(deltaBig, "50% → 70%", 30, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleLeft);
+                        ApplyTextStyle(deltaBig, "70%  (+20%)", 34, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleLeft);
                     }
 
                     // 3. Full-width 1-line Resident Quote Strip below the 3 stat cards
@@ -1334,6 +1379,422 @@ namespace Nourish.ArtCraft.Editor
                 mgr.commentFont = fBody;
                 EditorUtility.SetDirty(mgr);
             }
+        }
+
+        private static void PolishSelectedItemBoxes()
+        {
+            foreach (var qp in Object.FindObjectsByType<QuestPopupManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                StyleSelectedItemChip(qp.boxPangan, qp.txtBoxPangan, sPangan);
+                StyleSelectedItemChip(qp.boxBangunan, qp.txtBoxBangunan, sBangunan);
+                StyleSelectedItemChip(qp.boxKesehatan, qp.txtBoxKesehatan, sKesehatan);
+                StyleSelectedItemChip(qp.boxDarurat, qp.txtBoxDarurat, sDarurat);
+
+                // Ensure Panel_SelectedItem layout gives chips crisp padding so they stay inside the rounded container
+                if (qp.boxPangan != null && qp.boxPangan.transform.parent != null)
+                {
+                    var parent = qp.boxPangan.transform.parent;
+                    var hlg = parent.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                    if (hlg != null)
+                    {
+                        hlg.padding = new RectOffset(14, 14, 12, 12);
+                        hlg.spacing = 10f;
+                        hlg.childAlignment = TextAnchor.MiddleLeft;
+                        hlg.childControlWidth = false;
+                        hlg.childControlHeight = false;
+                        hlg.childForceExpandWidth = false;
+                        hlg.childForceExpandHeight = false;
+                    }
+                    var pImg = parent.GetComponent<UnityEngine.UI.Image>();
+                    if (pImg != null && sPanel != null) ApplyFrameSprite(pImg, sPanel, "#EFE6D2");
+                }
+
+                EditorUtility.SetDirty(qp);
+            }
+        }
+
+        private static void StyleSelectedItemChip(GameObject boxGo, UnityEngine.UI.Text countTxt, Sprite catIcon)
+        {
+            if (boxGo == null) return;
+
+            var rt = boxGo.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.localScale = Vector3.one;
+                rt.sizeDelta = new Vector2(104f, 68f);
+            }
+
+            var bgImg = boxGo.GetComponent<UnityEngine.UI.Image>();
+            if (bgImg != null && sPanel != null)
+                ApplyFrameSprite(bgImg, sPanel, "#FAF4E6");
+
+            // Upgrade child icon Image -> crisp 1:1 square ArtCraft icon with preserveAspect (never squashed!)
+            UnityEngine.UI.Image iconImg = null;
+            foreach (var img in boxGo.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+            {
+                if (img.gameObject == boxGo) continue;
+                iconImg = img;
+                break;
+            }
+
+            if (iconImg != null)
+            {
+                var irt = iconImg.rectTransform;
+                irt.localScale = Vector3.one;
+                irt.anchorMin = new Vector2(0f, 0.5f);
+                irt.anchorMax = new Vector2(0f, 0.5f);
+                irt.pivot = new Vector2(0f, 0.5f);
+                irt.anchoredPosition = new Vector2(12f, 0f);
+                irt.sizeDelta = new Vector2(40f, 40f);
+                if (catIcon != null) iconImg.sprite = catIcon;
+                iconImg.type = UnityEngine.UI.Image.Type.Simple;
+                iconImg.preserveAspect = true;
+                iconImg.color = Color.white;
+            }
+
+            if (countTxt != null)
+            {
+                var trt = countTxt.rectTransform;
+                trt.localScale = Vector3.one;
+                trt.anchorMin = new Vector2(1f, 0.5f);
+                trt.anchorMax = new Vector2(1f, 0.5f);
+                trt.pivot = new Vector2(1f, 0.5f);
+                trt.anchoredPosition = new Vector2(-10f, 0f);
+                trt.sizeDelta = new Vector2(40f, 44f);
+                if (fDisplay != null) countTxt.font = fDisplay;
+                countTxt.fontSize = 26;
+                countTxt.color = Hex("#3B2F23");
+                countTxt.alignment = TextAnchor.MiddleCenter;
+            }
+        }
+
+        private static void PolishOpeningMenuPanels(GameObject canvasMenu)
+        {
+            if (canvasMenu == null) return;
+
+            // 1. MissionListPanel (opening mission briefing screen before starting the day)
+            var listPanel = canvasMenu.transform.Find("MissionListPanel") as RectTransform;
+            if (listPanel != null)
+            {
+                var lpImg = listPanel.GetComponent<UnityEngine.UI.Image>();
+                if (lpImg != null)
+                {
+                    lpImg.sprite = null;
+                    lpImg.color = Hex("#1F2822", 0.96f); // Deep warm pine backdrop with clean breathing margin
+                }
+
+                // Centered ArtCraft Posko Briefing card (980 x 640 -> generous margin inside 1920x1080)
+                Transform shellTr = listPanel.Find("ArtCraft_OpeningShell");
+                RectTransform shellRt;
+                if (shellTr == null)
+                {
+                    var shellGo = new GameObject("ArtCraft_OpeningShell", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                    shellGo.transform.SetParent(listPanel, false);
+                    shellRt = shellGo.GetComponent<RectTransform>();
+                }
+                else
+                {
+                    shellRt = shellTr as RectTransform;
+                }
+                shellRt.SetAsFirstSibling();
+                shellRt.anchorMin = new Vector2(0.5f, 0.5f);
+                shellRt.anchorMax = new Vector2(0.5f, 0.5f);
+                shellRt.pivot = new Vector2(0.5f, 0.5f);
+                shellRt.anchoredPosition = Vector2.zero;
+                shellRt.sizeDelta = new Vector2(960f, 640f);
+                ApplyFrameSprite(shellRt.GetComponent<UnityEngine.UI.Image>(), sPanel, "#FAF4E6");
+                shellRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+
+                // Top dark pine masthead inside shell
+                Transform hdrTr = shellRt.Find("HeaderBar");
+                RectTransform hdrRt;
+                if (hdrTr == null)
+                {
+                    var hGo = new GameObject("HeaderBar", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                    hGo.transform.SetParent(shellRt, false);
+                    hdrRt = hGo.GetComponent<RectTransform>();
+                }
+                else hdrRt = hdrTr as RectTransform;
+                hdrRt.anchorMin = new Vector2(0f, 1f);
+                hdrRt.anchorMax = new Vector2(1f, 1f);
+                hdrRt.pivot = new Vector2(0.5f, 1f);
+                hdrRt.offsetMin = new Vector2(6f, -78f);
+                hdrRt.offsetMax = new Vector2(-6f, -6f);
+                var hdrImg = hdrRt.GetComponent<UnityEngine.UI.Image>();
+                hdrImg.sprite = null;
+                hdrImg.color = Hex("#26302A");
+                hdrImg.raycastTarget = false;
+
+                EnsureSimpleText(hdrRt, "Txt_Masthead", "POSKO BANTUAN", 24, Hex("#FAF4E6"), fDisplay, TextAnchor.MiddleLeft, 28f, 220f, 4f, 4f);
+
+                // Gold "SIAP TUGAS" status badge pill on right of header
+                Transform pillTr = hdrRt.Find("Pill_Ready");
+                RectTransform pillRt;
+                if (pillTr == null)
+                {
+                    var pGo = new GameObject("Pill_Ready", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                    pGo.transform.SetParent(hdrRt, false);
+                    pillRt = pGo.GetComponent<RectTransform>();
+                }
+                else pillRt = pillTr as RectTransform;
+                pillRt.anchorMin = new Vector2(1f, 0.5f);
+                pillRt.anchorMax = new Vector2(1f, 0.5f);
+                pillRt.pivot = new Vector2(1f, 0.5f);
+                pillRt.anchoredPosition = new Vector2(-24f, 0f);
+                pillRt.sizeDelta = new Vector2(150f, 36f);
+                ApplyFrameSprite(pillRt.GetComponent<UnityEngine.UI.Image>(), sPill, "#E6AF42");
+                pillRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+                EnsureSimpleText(pillRt, "Txt", "SIAP TUGAS", 15, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleCenter, 8f, 8f, 2f, 2f);
+
+                // Remove separate Pill_ClickHint from shell (we put the clean CTA button directly inside Card Misi!)
+                var oldHint = shellRt.Find("Pill_ClickHint");
+                if (oldHint != null) Object.DestroyImmediate(oldHint.gameObject);
+
+                // Restyle Card Misi cleanly inside shell: ZERO double overlapping images!
+                var cardMisi = listPanel.Find("Card Misi") as RectTransform;
+                if (cardMisi != null)
+                {
+                    cardMisi.SetAsLastSibling();
+                    cardMisi.anchorMin = new Vector2(0.5f, 0.5f);
+                    cardMisi.anchorMax = new Vector2(0.5f, 0.5f);
+                    cardMisi.pivot = new Vector2(0.5f, 0.5f);
+                    cardMisi.anchoredPosition = new Vector2(0f, -34f);
+                    cardMisi.sizeDelta = new Vector2(880f, 496f);
+                    cardMisi.localScale = Vector3.one;
+                    ApplyFrameSprite(cardMisi.GetComponent<UnityEngine.UI.Image>(), sPanel, "#EFE6D2");
+
+                    // CRITICAL FIX: Prevent MissionCardUI.Start() from overwriting Card Misi's panel frame with missionImage!
+                    var mc = cardMisi.GetComponent<MissionCardUI>();
+                    if (mc != null)
+                    {
+                        mc.cardImage = null; // Keep TIMPA GAMBAR BY AZS as the single crisp panoramic cover illustration
+                        EditorUtility.SetDirty(mc);
+                    }
+
+                    // Calm hover lift
+                    var bj = cardMisi.GetComponent<UIButtonJuice>();
+                    if (bj == null) bj = cardMisi.gameObject.AddComponent<UIButtonJuice>();
+                    bj.hoverScale = 1.015f;
+                    bj.pressedScale = 0.985f;
+                    bj.animSpeed = 16f;
+
+                    // Crisp dark outline mat behind the panoramic illustration
+                    Transform matTr = cardMisi.Find("ArtCraft_IllustBorder");
+                    RectTransform matRt;
+                    if (matTr == null)
+                    {
+                        var mGo = new GameObject("ArtCraft_IllustBorder", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                        mGo.transform.SetParent(cardMisi, false);
+                        matRt = mGo.GetComponent<RectTransform>();
+                    }
+                    else matRt = matTr as RectTransform;
+                    matRt.SetAsFirstSibling();
+                    matRt.anchorMin = new Vector2(0.5f, 1f);
+                    matRt.anchorMax = new Vector2(0.5f, 1f);
+                    matRt.pivot = new Vector2(0.5f, 1f);
+                    matRt.anchoredPosition = new Vector2(0f, -24f);
+                    matRt.sizeDelta = new Vector2(828f, 344f);
+                    ApplyFrameSprite(matRt.GetComponent<UnityEngine.UI.Image>(), sPanel, "#3B2F23");
+                    matRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+
+                    var illust = cardMisi.Find("TIMPA GAMBAR BY AZS") as RectTransform;
+                    if (illust != null)
+                    {
+                        illust.SetSiblingIndex(1);
+                        illust.anchorMin = new Vector2(0.5f, 1f);
+                        illust.anchorMax = new Vector2(0.5f, 1f);
+                        illust.pivot = new Vector2(0.5f, 1f);
+                        illust.anchoredPosition = new Vector2(0f, -30f);
+                        illust.sizeDelta = new Vector2(816f, 332f);
+                        illust.localScale = Vector3.one;
+                        var ilImg = illust.GetComponent<UnityEngine.UI.Image>();
+                        if (ilImg != null)
+                        {
+                            ilImg.color = Color.white;
+                            ilImg.preserveAspect = false;
+                            ilImg.raycastTarget = false;
+                        }
+                    }
+
+                    // Bottom bar inside Card Misi: Mission Title on left + Moss Green "Buka Laporan →" pill on right
+                    var cardTitle = cardMisi.Find("Text (Legacy)") as RectTransform;
+                    if (cardTitle != null)
+                    {
+                        cardTitle.anchorMin = new Vector2(0f, 0f);
+                        cardTitle.anchorMax = new Vector2(1f, 0f);
+                        cardTitle.pivot = new Vector2(0.5f, 0f);
+                        cardTitle.offsetMin = new Vector2(36f, 28f);
+                        cardTitle.offsetMax = new Vector2(-310f, 92f);
+                        ApplyTextStyle(cardTitle, null, 30, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleLeft);
+                    }
+
+                    Transform ctaTr = cardMisi.Find("ArtCraft_OpenCTA");
+                    RectTransform ctaRt;
+                    if (ctaTr == null)
+                    {
+                        var cGo = new GameObject("ArtCraft_OpenCTA", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                        cGo.transform.SetParent(cardMisi, false);
+                        ctaRt = cGo.GetComponent<RectTransform>();
+                    }
+                    else ctaRt = ctaTr as RectTransform;
+                    ctaRt.anchorMin = new Vector2(1f, 0f);
+                    ctaRt.anchorMax = new Vector2(1f, 0f);
+                    ctaRt.pivot = new Vector2(1f, 0f);
+                    ctaRt.anchoredPosition = new Vector2(-30f, 32f);
+                    ctaRt.sizeDelta = new Vector2(248f, 52f);
+                    ApplyFrameSprite(ctaRt.GetComponent<UnityEngine.UI.Image>(), sButton, "#4B7F52");
+                    ctaRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+                    EnsureSimpleText(ctaRt, "Txt", "Buka Laporan →", 19, Hex("#FAF4E6"), fDisplay, TextAnchor.MiddleCenter, 12f, 12f, 2f, 4f);
+                }
+            }
+
+            // 2. MissionDetailPanel (briefing detail & Start button)
+            var detailPanel = canvasMenu.transform.Find("MissionDetailPanel") as RectTransform;
+            if (detailPanel != null)
+            {
+                var dpImg = detailPanel.GetComponent<UnityEngine.UI.Image>();
+                if (dpImg != null)
+                {
+                    dpImg.sprite = null;
+                    dpImg.color = Hex("#26302A", 0.94f);
+                }
+
+                var briefCard = detailPanel.Find("Cozy_BriefingCard") as RectTransform;
+                if (briefCard != null) ApplyFrameSprite(briefCard.GetComponent<UnityEngine.UI.Image>(), sPanel, "#FAF4E6");
+
+                var illustFrame = detailPanel.Find("Cozy_IllustFrame") as RectTransform;
+                if (illustFrame != null) ApplyFrameSprite(illustFrame.GetComponent<UnityEngine.UI.Image>(), sPanel, "#EFE6D2");
+
+                var rewardPill = detailPanel.Find("Cozy_RewardPill") as RectTransform;
+                if (rewardPill != null) ApplyFrameSprite(rewardPill.GetComponent<UnityEngine.UI.Image>(), sPanel, "#EFE6D2");
+
+                StyleMainButton(detailPanel.Find("Btn_Start"), "#4B7F52", "#FAF4E6", 24);
+                StyleMainButton(detailPanel.Find("Btn_Back"), "#EFE6D2", "#3B2F23", 20);
+                StyleMainButton(detailPanel.Find("Btn_Next"), "#FAF4E6", "#3B2F23", 22);
+                StyleMainButton(detailPanel.Find("Btn_Before"), "#FAF4E6", "#3B2F23", 22);
+            }
+        }
+
+        private static void ApplyMainMenuButtonsInternal()
+        {
+            if (!File.Exists(MainMenuScenePath)) return;
+
+            var menuScene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+            int styledBtns = 0;
+
+            foreach (var txt in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                bool isBtnOrTitle = txt.GetComponentInParent<UnityEngine.UI.Button>() != null || txt.fontSize >= 22 || txt.gameObject.name.ToLower().Contains("title");
+                Font chosen = isBtnOrTitle ? fDisplay : fBody;
+                if (chosen != null) txt.font = chosen;
+            }
+
+            // Style Panel_DeviceConfirm with ArtCraft panel frame
+            GameObject confirmPanel = FindInScene(menuScene, "Panel_DeviceConfirm");
+            if (confirmPanel != null)
+            {
+                var cpImg = confirmPanel.GetComponent<UnityEngine.UI.Image>();
+                if (cpImg != null) ApplyFrameSprite(cpImg, sPanel, "#FAF4E6");
+                var titleTr = confirmPanel.transform.Find("Txt_Title");
+                if (titleTr != null) ApplyTextStyle(titleTr, null, 28, Hex("#3B2F23"), fDisplay, TextAnchor.MiddleCenter);
+            }
+
+            // Style all buttons in Main Menu.unity with ArtCraft UI_ButtonFrame + cohesive warm palette
+            foreach (var btn in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                string bn = btn.gameObject.name.ToLower();
+                if (bn.Contains("play") || bn.Contains("mulai"))
+                {
+                    StyleMainButton(btn.transform, "#4B7F52", "#FAF4E6", 28);
+                    styledBtns++;
+                }
+                else if (bn.Contains("keluar") || bn.Contains("exit") || bn.Contains("quit"))
+                {
+                    StyleMainButton(btn.transform, "#FAF4E6", "#3B2F23", 24);
+                    styledBtns++;
+                }
+                else if (bn.Contains("selectpc"))
+                {
+                    StyleMainButton(btn.transform, "#4B7F52", "#FAF4E6", 22);
+                    styledBtns++;
+                }
+                else if (bn.Contains("selectmobile"))
+                {
+                    StyleMainButton(btn.transform, "#EFE6D2", "#3B2F23", 22);
+                    styledBtns++;
+                }
+                else if (bn.Contains("close"))
+                {
+                    ConvertToPureIconButton(btn, sClose);
+                    var brt = btn.GetComponent<RectTransform>();
+                    if (brt != null)
+                    {
+                        brt.localScale = Vector3.one;
+                        foreach (var img in btn.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                            if (img.gameObject != btn.gameObject) img.rectTransform.sizeDelta = new Vector2(22f, 22f);
+                    }
+                    styledBtns++;
+                }
+                else
+                {
+                    StyleMainButton(btn.transform, "#FAF4E6", "#3B2F23", 22);
+                    styledBtns++;
+                }
+
+                var bj = btn.GetComponent<UIButtonJuice>();
+                if (bj != null)
+                {
+                    bj.hoverScale = 1.03f;
+                    bj.pressedScale = 0.96f;
+                    bj.animSpeed = 16f;
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(menuScene);
+            EditorSceneManager.SaveScene(menuScene);
+            Debug.Log($"[ApplyArtCraftUIKitTool] Styled {styledBtns} Main Menu buttons & Panel_DeviceConfirm cleanly in Main Menu.unity.");
+        }
+
+        private static void StyleMainButton(Transform btnTr, string bgHex, string textHex, int fontSize)
+        {
+            if (btnTr == null) return;
+            var img = btnTr.GetComponent<UnityEngine.UI.Image>();
+            if (img != null) ApplyFrameSprite(img, sButton, bgHex);
+            var txt = btnTr.GetComponentInChildren<UnityEngine.UI.Text>(true);
+            if (txt != null)
+            {
+                if (fDisplay != null) txt.font = fDisplay;
+                txt.fontSize = fontSize;
+                txt.color = Hex(textHex);
+                txt.alignment = TextAnchor.MiddleCenter;
+            }
+        }
+
+        private static void EnsureSimpleText(Transform parent, string name, string text, int size, Color color, Font font, TextAnchor align, float l, float r, float t, float b)
+        {
+            Transform tr = parent.Find(name);
+            GameObject go;
+            if (tr == null)
+            {
+                go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Text));
+                go.transform.SetParent(parent, false);
+            }
+            else go = tr.gameObject;
+
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(l, b);
+            rt.offsetMax = new Vector2(-r, -t);
+
+            var txt = go.GetComponent<UnityEngine.UI.Text>();
+            txt.text = text;
+            txt.fontSize = size;
+            txt.color = color;
+            if (font != null) txt.font = font;
+            txt.alignment = align;
+            txt.raycastTarget = false;
         }
 
         private static void PolishTutorialOverlay(GameObject tutorialUI)

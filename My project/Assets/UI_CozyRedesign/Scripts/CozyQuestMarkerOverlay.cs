@@ -10,6 +10,8 @@ using UnityEngine.UI;
 /// </summary>
 public class CozyQuestMarkerOverlay : MonoBehaviour
 {
+    public static CozyQuestMarkerOverlay Instance { get; private set; }
+
     [Header("Legacy / Fallback Assets")]
     public Sprite pinSprite;
     public Sprite haloSprite;
@@ -22,6 +24,7 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
     public Sprite dispatchRingFillSprite;
     public Sprite dispatchCoreSprite;
     public Sprite dispatchExclSprite;
+    public Sprite dispatchPulseRingSprite;
     public Sprite iconCheckSprite;
     public Sprite panelFrameSprite;
 
@@ -41,6 +44,11 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
     {
         public QuestMarker marker;
         public RectTransform root;
+        public RectTransform pulseRing1Rt;
+        public UnityEngine.UI.Image pulseRing1Img;
+        public RectTransform pulseRing2Rt;
+        public UnityEngine.UI.Image pulseRing2Img;
+        public float phaseOffset;
         public UnityEngine.UI.Image ringFill;
         public UnityEngine.UI.Image coreDisc;
         public UnityEngine.UI.Image centerGlyph;
@@ -73,6 +81,7 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
         if (overlayRoot == null) overlayRoot = GetComponent<RectTransform>();
         rootCanvas = GetComponentInParent<Canvas>();
         if (rootCanvas != null)
@@ -109,6 +118,28 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
             pinRt.anchorMax = new Vector2(0.5f, 0.5f);
             pinRt.pivot = new Vector2(0.5f, 0.5f);
             pinRt.sizeDelta = new Vector2(88f, 88f);
+
+            // 0. Red Heartbeat Silhouette Pulse Rings (lub-dub radar highlight behind pin)
+            Sprite pulseSp = dispatchPulseRingSprite != null ? dispatchPulseRingSprite : haloSprite;
+            var pulse1Go = new GameObject("HeartbeatRing1", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            pulse1Go.transform.SetParent(pinGo.transform, false);
+            var pulse1Rt = pulse1Go.GetComponent<RectTransform>();
+            StretchFull(pulse1Rt);
+            var pulse1Img = pulse1Go.GetComponent<UnityEngine.UI.Image>();
+            pulse1Img.sprite = pulseSp;
+            pulse1Img.color = new Color(0.88f, 0.27f, 0.22f, 0f);
+            pulse1Img.preserveAspect = true;
+            pulse1Img.raycastTarget = false;
+
+            var pulse2Go = new GameObject("HeartbeatRing2", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            pulse2Go.transform.SetParent(pinGo.transform, false);
+            var pulse2Rt = pulse2Go.GetComponent<RectTransform>();
+            StretchFull(pulse2Rt);
+            var pulse2Img = pulse2Go.GetComponent<UnityEngine.UI.Image>();
+            pulse2Img.sprite = pulseSp;
+            pulse2Img.color = new Color(0.88f, 0.27f, 0.22f, 0f);
+            pulse2Img.preserveAspect = true;
+            pulse2Img.raycastTarget = false;
 
             // 1. Outer Track Ring (dark espresso border + muted track)
             var trackGo = new GameObject("Track", typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -170,6 +201,11 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
             {
                 marker = m,
                 root = pinRt,
+                pulseRing1Rt = pulse1Rt,
+                pulseRing1Img = pulse1Img,
+                pulseRing2Rt = pulse2Rt,
+                pulseRing2Img = pulse2Img,
+                phaseOffset = pins.Count * 0.37f,
                 ringFill = ringImg,
                 coreDisc = coreImg,
                 centerGlyph = glyphImg,
@@ -421,12 +457,14 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
                     cRt.anchoredPosition = new Vector2(nearRight ? -12f : 12f, 0f);
                 }
 
-                // Drive live 360° Radial Countdown Ring & Dispatch color state
+                // Drive live 360° Radial Countdown Ring, Dispatch color state & Heartbeat Red Silhouette Pulse
                 if (isCheckmark)
                 {
                     if (p.ringFill != null) p.ringFill.fillAmount = 0f;
                     if (p.coreDisc != null) p.coreDisc.color = Hex("#4B7F52");
                     if (p.centerGlyph != null && iconCheckSprite != null) p.centerGlyph.sprite = iconCheckSprite;
+                    if (p.pulseRing1Img != null) p.pulseRing1Img.enabled = false;
+                    if (p.pulseRing2Img != null) p.pulseRing2Img.enabled = false;
                     p.root.localScale = Vector3.one;
                 }
                 else
@@ -448,17 +486,86 @@ public class CozyQuestMarkerOverlay : MonoBehaviour
                     if (p.ringFill != null)
                         p.ringFill.color = isCritical ? Hex("#F5C95B") : Hex("#FAF4E6");
 
-                    // Subtle tension scale pulse ONLY when critical (<25% time left)
-                    if (ratio > 0f && ratio <= 0.25f)
+                    // Calm periodic red highlight ring ping every few seconds (pin itself stays completely steady)
+                    float cycle = isCritical ? 1.85f : 3.20f;
+                    float pingDur = 0.95f;
+                    float tInCycle = (Time.unscaledTime + p.phaseOffset) % cycle;
+
+                    if (p.pulseRing2Img != null) p.pulseRing2Img.enabled = false;
+
+                    if (p.pulseRing1Rt != null && p.pulseRing1Img != null)
                     {
-                        float s = 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 8f);
-                        p.root.localScale = new Vector3(s, s, 1f);
+                        if (tInCycle < pingDur)
+                        {
+                            p.pulseRing1Img.enabled = true;
+                            float u = Mathf.Clamp01(tInCycle / pingDur);
+                            // Smooth ease-out expansion from pin rim outward
+                            float eased = 1f - Mathf.Pow(1f - u, 2.5f);
+                            float scale = Mathf.Lerp(1.02f, isCritical ? 1.72f : 1.58f, eased);
+                            // Soft fade-in then smooth fade-out
+                            float alpha = (u < 0.20f ? (u / 0.20f) : Mathf.Pow(1f - ((u - 0.20f) / 0.80f), 1.4f)) * (isCritical ? 0.82f : 0.68f);
+
+                            p.pulseRing1Rt.localScale = new Vector3(scale, scale, 1f);
+                            p.pulseRing1Img.color = isCritical
+                                ? new Color(0.86f, 0.20f, 0.18f, alpha)
+                                : new Color(0.90f, 0.30f, 0.24f, alpha);
+                        }
+                        else
+                        {
+                            p.pulseRing1Img.enabled = false;
+                        }
                     }
-                    else
-                    {
-                        p.root.localScale = Vector3.one;
-                    }
+
+                    p.root.localScale = Vector3.one;
                 }
+            }
+        }
+    }
+
+    private static void ApplyHeartbeatRing(
+        RectTransform rt,
+        UnityEngine.UI.Image img,
+        float tNorm,
+        float startT,
+        float endT,
+        float startScale,
+        float endScale,
+        float maxAlpha,
+        bool isCritical)
+    {
+        if (rt == null || img == null) return;
+        if (tNorm < startT || tNorm > endT)
+        {
+            img.enabled = false;
+            return;
+        }
+
+        img.enabled = true;
+        float u = Mathf.Clamp01((tNorm - startT) / Mathf.Max(0.01f, endT - startT));
+        float eased = 1f - Mathf.Pow(1f - u, 2.2f);
+        float scale = Mathf.Lerp(startScale, endScale, eased);
+        // Quick attack, smooth fade-out silhouette
+        float alpha = (u < 0.18f ? (u / 0.18f) : (1f - ((u - 0.18f) / 0.82f))) * maxAlpha;
+
+        rt.localScale = new Vector3(scale, scale, 1f);
+        Color baseCol = isCritical ? new Color(0.84f, 0.18f, 0.16f, alpha) : new Color(0.90f, 0.30f, 0.24f, alpha);
+        img.color = baseCol;
+    }
+
+    /// <summary>
+    /// Immediately triggers a fresh red highlight ring ping on the pin for the given mission
+    /// (called when the player clicks a disaster alert notification and camera focuses on it).
+    /// </summary>
+    public void TriggerHighlightPing(MissionData mission)
+    {
+        if (mission == null) return;
+        foreach (var p in pins)
+        {
+            if (p.marker != null && p.marker.missionToComplete == mission)
+            {
+                // Align phaseOffset so tInCycle starts right at 0.0 (immediate ping!)
+                p.phaseOffset = -Time.unscaledTime;
+                break;
             }
         }
     }

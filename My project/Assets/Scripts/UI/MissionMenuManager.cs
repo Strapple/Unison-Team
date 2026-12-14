@@ -118,8 +118,8 @@ public class MissionMenuManager : MonoBehaviour
         detailTitle.text = mission.missionTitle;
         detailDescription.text = mission.description;
 
-        detailRewardText.text = $"Reward: +{mission.rewardTrust}% Trust\n(Estimasi Profit: ${mission.profitUang})\n\n" +
-                                $"<color=yellow>Rekomendasi Kebutuhan:\nKirim {mission.correctAmount} {mission.correctItemName}</color>";
+        detailRewardText.text = $"Reward: +{mission.rewardTrust}% Trust  ·  Estimasi Profit: ${mission.profitUang}\n" +
+                                $"<color=#9E4638>Kebutuhan: {mission.correctAmount}× {mission.correctItemName}</color>";
 
         if (btnPrevMission != null) btnPrevMission.interactable = (currentDetailIndex > 0);
         if (btnNextMission != null) btnNextMission.interactable = (currentDetailIndex < todaysMissions.Count - 1);

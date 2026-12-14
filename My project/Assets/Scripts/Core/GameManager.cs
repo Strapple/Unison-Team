@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System.Collections;
 using System.Collections.Generic;
 
@@ -97,6 +98,7 @@ public class GameManager : MonoBehaviour
 
         isMapInitialized = false;
 
+        DisasterAlertBanner.Instance?.ResetForNewDay();
         DeactivateAllMarkers();
         Debug.Log("Selamat datang di Hari ke-" + currentDay);
     }
@@ -106,11 +108,12 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void ResetGame()
     {
-        if (spawnRoutine != null)
-        {
-            StopCoroutine(spawnRoutine);
-            spawnRoutine = null;
-        }
+        StopAllCoroutines();
+        spawnRoutine = null;
+
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+        if (timer != null)
+            timer.StopAllTimers();
 
         currentMoney = 300;
         currentTrust = 50;
@@ -141,6 +144,7 @@ public class GameManager : MonoBehaviour
         currentMissionIndex = 0;
         isMapInitialized = false;
 
+        DisasterAlertBanner.Instance?.ResetForNewDay();
         DeactivateAllMarkers();
         Debug.Log("Game telah di-reset ke Hari ke-1.");
     }
@@ -168,6 +172,7 @@ public class GameManager : MonoBehaviour
         dailyFailCount = 0;
         dayStartTrust = currentTrust;
         dayStartMoney = currentMoney;
+        DisasterAlertBanner.Instance?.ResetForNewDay();
         DeactivateAllMarkers();
     }
 
@@ -189,8 +194,8 @@ public class GameManager : MonoBehaviour
 
         for (int i = 0; i < missionsToSpawn.Count; i++)
         {
-            // JIKA SEMUA MISI SUDAH SELESAI, HENTIKAN LOOPING
-            if (IsAllMissionsCompleted()) break;
+            // Hentikan segera jika pemain sudah kembali ke Main Menu atau semua misi selesai
+            if (SceneManager.GetActiveScene().name != "Gameplay" || IsAllMissionsCompleted()) yield break;
 
             // Cek apakah misi ini sudah dihapus/gagal atau sudah diselesaikan sebelumnya
             int liveIdx = dailyMissions.IndexOf(missionsToSpawn[i]);
@@ -279,6 +284,7 @@ public class GameManager : MonoBehaviour
                 marker.gameObject.SetActive(true);
             }
         }
+        DisasterAlertBanner.Instance?.ShowAlert(mission);
     }
 
     private void DeactivateAllMarkers()

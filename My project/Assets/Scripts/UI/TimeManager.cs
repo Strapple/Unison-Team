@@ -35,6 +35,8 @@ public class TimeManager : MonoBehaviour
     void Update()
     {
         if (hasTriggeredDayEnd) return;
+        if (GameManager.Instance == null || !GameManager.Instance.isMapInitialized || GameManager.Instance.IsAllMissionsCompleted())
+            return;
 
         timer += Time.deltaTime;
 

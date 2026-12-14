@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class CameraController : MonoBehaviour
@@ -37,6 +38,7 @@ public class CameraController : MonoBehaviour
     private bool isPointerDragging = false;
     private Vector2 lastPanPosition;
     private float tutorialPanDistance = 0f;
+    private float focusLockTimer = 0f;
 
     private float shakeTimer = 0f;
     private float shakeDuration = 0f;
@@ -128,6 +130,15 @@ public class CameraController : MonoBehaviour
 
     void HandleMapPanning()
     {
+        if (focusLockTimer > 0f)
+        {
+            focusLockTimer -= Time.unscaledDeltaTime;
+            isDragging = false;
+            isMouseDragging = false;
+            isTouchDragging = false;
+            isPointerDragging = false;
+            return;
+        }
         // 1. Touch input (Android / Mobile & Device Simulator)
         if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
         {
@@ -269,6 +280,28 @@ public class CameraController : MonoBehaviour
     {
         followTarget = null;
         ResetZoom();
+    }
+
+    public void FocusOn(Vector3 regionWorldPos, float focusZoomBlend = 0.45f)
+    {
+        if (isPaused) return;
+
+        followTarget = null;
+        isDragging = false;
+        isMouseDragging = false;
+        isTouchDragging = false;
+        isPointerDragging = false;
+        focusLockTimer = 0.25f;
+
+        targetPosition = new Vector3(regionWorldPos.x, regionWorldPos.y + yOffset, regionWorldPos.z - yOffset);
+        targetPosition.x = Mathf.Clamp(targetPosition.x, minBounds.x, maxBounds.x);
+        targetPosition.z = Mathf.Clamp(targetPosition.z, minBounds.y, maxBounds.y);
+
+        float desiredSize = (zoomSize > 0f && defaultSize > 0f)
+            ? Mathf.Lerp(defaultSize, zoomSize, Mathf.Clamp01(focusZoomBlend))
+            : (zoomSize > 0f ? zoomSize : defaultSize);
+        targetSize = desiredSize;
+        isZoomed = true;
     }
 
     public void ZoomTo(Vector3 regionWorldPos)

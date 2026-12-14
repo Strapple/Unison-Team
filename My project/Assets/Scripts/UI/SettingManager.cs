@@ -75,6 +75,17 @@ public class SettingManager : MonoBehaviour
     public void GoToMainMenu()
     {
         Time.timeScale = 1f;
+
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+        if (timer != null)
+            timer.StopAllTimers();
+
+        if (TimeManager.Instance != null)
+            TimeManager.Instance.ResetTime();
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.ResetGame();
+
         SceneManager.LoadScene(mainMenuSceneName);
     }
 }

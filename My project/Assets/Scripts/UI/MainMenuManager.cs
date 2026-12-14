@@ -12,6 +12,12 @@ public class MainMenuManager : MonoBehaviour
 
     void Start()
     {
+        Time.timeScale = 1f;
+
+        // Pastikan sesi game sebelumnya (DontDestroyOnLoad GameManager) benar-benar berhenti & ter-reset saat masuk Main Menu
+        if (GameManager.Instance != null)
+            GameManager.Instance.ResetGame();
+
         if (deviceConfirmPanel != null)
             deviceConfirmPanel.SetActive(false);
 

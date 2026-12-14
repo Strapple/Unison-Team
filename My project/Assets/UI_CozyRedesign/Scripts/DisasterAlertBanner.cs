@@ -1,12 +1,15 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Cozy Modern Pastel Breaking Disaster Alert Banner + Soft Coral Edge Glow.
-/// Automatically detects newly active missions from GameManager (or via ShowAlert)
-/// so the player always notices immediately when a new disaster report arrives.
+/// Cozy ArtCraft Breaking Disaster Alert Banner.
+/// Announces each newly spawned disaster strictly ONCE (never re-triggers when completing another disaster),
+/// queues overlapping alerts with a clean breather gap so notifications never stack,
+/// and smoothly focuses the camera directly onto the disaster location when clicked.
 /// </summary>
-public class DisasterAlertBanner : MonoBehaviour
+public class DisasterAlertBanner : MonoBehaviour, IPointerClickHandler
 {
     public static DisasterAlertBanner Instance { get; private set; }
 
@@ -27,9 +30,14 @@ public class DisasterAlertBanner : MonoBehaviour
     [Header("Timing")]
     public float displayDuration = 3.5f;
     public float edgeGlowDuration = 0f;
+    public float cooldownBetweenAlerts = 0.85f;
 
-    private MissionData lastAnnouncedMission;
+    private MissionData activeAlertMission;
+    private readonly HashSet<MissionData> announcedMissions = new HashSet<MissionData>();
+    private readonly Queue<MissionData> pendingAlerts = new Queue<MissionData>();
+
     private float showTimer = 0f;
+    private float cooldownTimer = 0f;
     private float glowTimer = 0f;
     private bool isShowing = false;
     private Vector2 shownPos;
@@ -69,27 +77,23 @@ public class DisasterAlertBanner : MonoBehaviour
 
     private void OnEnable()
     {
-        // Reset per gameplay session activation
-        lastAnnouncedMission = null;
+        ResetForNewDay();
+    }
+
+    /// <summary>
+    /// Clears announcement history & queue at the start of a new day or game reset.
+    /// </summary>
+    public void ResetForNewDay()
+    {
+        announcedMissions.Clear();
+        pendingAlerts.Clear();
+        activeAlertMission = null;
+        cooldownTimer = 0f;
+        Dismiss();
     }
 
     private void Update()
     {
-        // Detect new active mission automatically without modifying GameManager
-        if (GameManager.Instance != null)
-        {
-            MissionData current = GameManager.Instance.GetCurrentMission();
-            if (current != null && current != lastAnnouncedMission)
-            {
-                lastAnnouncedMission = current;
-                ShowAlert(current);
-            }
-            else if (current == null)
-            {
-                lastAnnouncedMission = null;
-            }
-        }
-
         // Animate banner slide & countdown
         if (isShowing)
         {
@@ -111,9 +115,19 @@ public class DisasterAlertBanner : MonoBehaviour
                 bannerRoot.anchoredPosition = Vector2.Lerp(bannerRoot.anchoredPosition, hiddenPos, Time.unscaledDeltaTime * 10f);
             if (bannerCanvasGroup != null)
                 bannerCanvasGroup.alpha = Mathf.Lerp(bannerCanvasGroup.alpha, 0f, Time.unscaledDeltaTime * 10f);
+
+            // Clean breather gap before displaying any queued disaster alert so banners never stack
+            if (cooldownTimer > 0f)
+            {
+                cooldownTimer -= Time.unscaledDeltaTime;
+            }
+            else if (pendingAlerts.Count > 0)
+            {
+                TryDequeueNextAlert();
+            }
         }
 
-        // Animate soft coral edge glow pulse
+        // Edge glow (disabled when edgeGlowDuration == 0)
         if (imgEdgeGlow != null)
         {
             Color c = imgEdgeGlow.color;
@@ -132,12 +146,48 @@ public class DisasterAlertBanner : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Called strictly when a new disaster spawns on the map (from GameManager.ActivateMarkerForMission).
+    /// Announces each disaster at most once and queues cleanly if another alert is still showing.
+    /// </summary>
     public void ShowAlert(MissionData mission)
     {
         if (mission == null) return;
+        if (announcedMissions.Contains(mission)) return;
+
+        announcedMissions.Add(mission);
+
+        if (isShowing || cooldownTimer > 0f)
+        {
+            pendingAlerts.Enqueue(mission);
+            return;
+        }
+
+        PresentAlertNow(mission);
+    }
+
+    private void TryDequeueNextAlert()
+    {
+        while (pendingAlerts.Count > 0)
+        {
+            MissionData next = pendingAlerts.Dequeue();
+            if (next == null) continue;
+            // Skip queued alert if that mission was already completed or failed while waiting
+            if (GameManager.Instance != null && GameManager.Instance.dailyMissions != null &&
+                !GameManager.Instance.dailyMissions.Contains(next))
+                continue;
+
+            PresentAlertNow(next);
+            return;
+        }
+    }
+
+    private void PresentAlertNow(MissionData mission)
+    {
+        activeAlertMission = mission;
 
         if (txtKicker != null)
-            txtKicker.text = "Bencana baru";
+            txtKicker.text = "Bencana baru · Klik untuk lihat lokasi";
 
         if (txtTitle != null)
             txtTitle.text = mission.missionTitle;
@@ -148,13 +198,10 @@ public class DisasterAlertBanner : MonoBehaviour
             txtSubtitle.text = $"+${estReward}  ·  +{mission.rewardTrust}% Trust";
         }
 
-        if (imgThumbnail != null)
+        if (imgThumbnail != null && mission.missionImage != null)
         {
-            if (mission.missionImage != null)
-            {
-                imgThumbnail.sprite = mission.missionImage;
-                imgThumbnail.color = Color.white;
-            }
+            imgThumbnail.sprite = mission.missionImage;
+            imgThumbnail.color = Color.white;
         }
 
         if (imgTimerFill != null)
@@ -173,6 +220,9 @@ public class DisasterAlertBanner : MonoBehaviour
 
     public void Dismiss()
     {
+        if (isShowing)
+            cooldownTimer = Mathf.Max(cooldownTimer, cooldownBetweenAlerts);
+
         isShowing = false;
         glowTimer = 0f;
         if (bannerCanvasGroup != null)
@@ -182,11 +232,61 @@ public class DisasterAlertBanner : MonoBehaviour
         }
     }
 
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (!isShowing) return;
+        if (btnDismiss != null && eventData != null && eventData.pointerPressRaycast.gameObject != null)
+        {
+            if (eventData.pointerPressRaycast.gameObject.transform.IsChildOf(btnDismiss.transform))
+                return;
+        }
+        FocusOnAlertDisaster();
+    }
+
     private void OnCheckReportClicked()
     {
+        FocusOnAlertDisaster();
+    }
+
+    public void FocusOnAlertDisaster()
+    {
+        MissionData targetMission = activeAlertMission != null
+            ? activeAlertMission
+            : (GameManager.Instance != null ? GameManager.Instance.GetCurrentMission() : null);
+
         Dismiss();
-        ReportManager report = FindFirstObjectByType<ReportManager>();
-        if (report != null)
-            report.OpenReportPopup();
+
+        if (targetMission == null) return;
+
+        ReportManager report = FindFirstObjectByType<ReportManager>(FindObjectsInactive.Include);
+        if (report != null && report.reportPopupPanel != null && report.reportPopupPanel.activeSelf)
+            report.reportPopupPanel.SetActive(false);
+
+        QuestMarker targetMarker = FindMarkerForMission(targetMission);
+        if (targetMarker != null)
+        {
+            CameraController camCtrl = FindFirstObjectByType<CameraController>(FindObjectsInactive.Include);
+            if (camCtrl != null)
+                camCtrl.FocusOn(targetMarker.transform.position, 0.45f);
+
+            CozyQuestMarkerOverlay.Instance?.TriggerHighlightPing(targetMission);
+        }
+    }
+
+    private static QuestMarker FindMarkerForMission(MissionData mission)
+    {
+        if (mission == null) return null;
+        QuestMarker fallback = null;
+        QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
+        foreach (QuestMarker m in allMarkers)
+        {
+            if (m == null || m.gameObject.scene.rootCount == 0) continue;
+            if (m.missionToComplete == mission)
+            {
+                if (m.gameObject.activeInHierarchy) return m;
+                fallback = m;
+            }
+        }
+        return fallback;
     }
 }
