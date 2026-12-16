@@ -45,6 +45,14 @@ public class GameManager : MonoBehaviour
     [Header("Random Event Data")]
     public int bonusDonasi = 0;
 
+    [Header("Streak & Respon Kilat")]
+    public int currentStreak = 0;
+    public int bestDailyStreak = 0;
+    public int dailyQuickResponseCount = 0;
+    [HideInInspector] public bool lastOutcomeWasQuickResponse = false;
+    [HideInInspector] public int lastStreakBonusMoney = 0;
+    [HideInInspector] public bool isGameOver = false;
+
     [HideInInspector] public bool isMapInitialized = false;
 
     public const string DeviceModePrefKey = "device_mode_mobile";
@@ -95,9 +103,14 @@ public class GameManager : MonoBehaviour
         dailySuccessCount = 0;
         dailyFailCount = 0;
         bonusDonasi = 0;
+        bestDailyStreak = 0;
+        dailyQuickResponseCount = 0;
+        lastOutcomeWasQuickResponse = false;
+        lastStreakBonusMoney = 0;
 
         isMapInitialized = false;
 
+        PoskoUpgradeSystem.EnsureInstance().RollDailyDiscount();
         DisasterAlertBanner.Instance?.ResetForNewDay();
         DeactivateAllMarkers();
         Debug.Log("Selamat datang di Hari ke-" + currentDay);
@@ -135,6 +148,12 @@ public class GameManager : MonoBehaviour
         dailySuccessCount = 0;
         dailyFailCount = 0;
         bonusDonasi = 0;
+        currentStreak = 0;
+        bestDailyStreak = 0;
+        dailyQuickResponseCount = 0;
+        lastOutcomeWasQuickResponse = false;
+        lastStreakBonusMoney = 0;
+        isGameOver = false;
 
         totalQuestSuccess = 0;
         totalQuestWrong = 0;
@@ -144,6 +163,7 @@ public class GameManager : MonoBehaviour
         currentMissionIndex = 0;
         isMapInitialized = false;
 
+        PoskoUpgradeSystem.EnsureInstance().ResetUpgrades();
         DisasterAlertBanner.Instance?.ResetForNewDay();
         DeactivateAllMarkers();
         Debug.Log("Game telah di-reset ke Hari ke-1.");
@@ -217,9 +237,30 @@ public class GameManager : MonoBehaviour
 
     public float GetTrustRewardBonusMultiplier()
     {
-        if (currentTrust <= 30) return 0.10f;
-        if (currentTrust <= 80) return 0.12f;
-        return 0.15f;
+        if (currentTrust >= 80) return 0.25f;
+        if (currentTrust <= 25) return 0.00f;
+        return 0.12f;
+    }
+
+    public float GetTrustUnloadSpeedMultiplier()
+    {
+        return currentTrust >= 80 ? 0.65f : 1f;
+    }
+
+    public float GetTrustTimerDrainMultiplier()
+    {
+        return currentTrust <= 25 ? 1.15f : 1f;
+    }
+
+    public string GetDailyGrade()
+    {
+        int total = dailySuccessCount + dailyFailCount;
+        if (total == 0) return "B";
+        if (dailyFailCount == 0 && dailyQuickResponseCount >= Mathf.Max(1, total / 2)) return "S";
+        if (dailyFailCount == 0) return "A";
+        float ratio = (float)dailySuccessCount / total;
+        if (ratio >= 0.65f) return "B";
+        return "C";
     }
 
     public void ProcessMissionOutcome(bool isCorrect)
@@ -233,27 +274,53 @@ public class GameManager : MonoBehaviour
         if (current == null) return;
 
         lastMissionTitle = current.missionTitle;
+        lastOutcomeWasQuickResponse = false;
+        lastStreakBonusMoney = 0;
 
         if (isCorrect)
         {
             dailySuccessCount++;
             totalQuestSuccess++;
+            currentStreak++;
+            if (currentStreak > bestDailyStreak) bestDailyStreak = currentStreak;
+
+            // Cek Respon Kilat (sisa timer >= 50%)
+            bool quickResponse = false;
+            MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+            if (timer != null && timer.TryGetMissionTime(current, out float rem, out float tot, out bool running))
+            {
+                if (tot > 0f && (rem / tot) >= 0.5f)
+                    quickResponse = true;
+            }
+
             float bonusMultiplier = GetTrustRewardBonusMultiplier();
-            int bonusMoney = Mathf.RoundToInt(current.profitUang * bonusMultiplier);
-            int totalProfit = current.profitUang + bonusMoney;
+            int trustBonusMoney = Mathf.RoundToInt(current.profitUang * bonusMultiplier);
+            int speedBonusMoney = quickResponse ? Mathf.RoundToInt(current.profitUang * 0.20f) : 0;
+            int streakBonusMoney = currentStreak >= 2 ? Mathf.Min(60, (currentStreak - 1) * 15) : 0;
+            int totalProfit = current.profitUang + trustBonusMoney + speedBonusMoney + streakBonusMoney;
+
+            lastOutcomeWasQuickResponse = quickResponse;
+            lastStreakBonusMoney = streakBonusMoney;
+            if (quickResponse) dailyQuickResponseCount++;
 
             lastMissionProfit += totalProfit;
-            int targetTrust = current.rewardTrust;
+            int targetTrust = current.rewardTrust + (quickResponse ? 3 : 0);
             int actualGain = Mathf.Min(targetTrust, 100 - currentTrust);
 
             lastMissionTrustGained += actualGain;
             AddTrust(targetTrust);
             currentMoney += totalProfit;
+
+            if (quickResponse)
+                CommentPopupManager.Instance?.PushSystemAlert($"\"Respon kilat! Bantuan {current.missionTitle} tiba sangat cepat! (+${speedBonusMoney}, +3% Trust)\"");
+            if (currentStreak >= 2)
+                CommentPopupManager.Instance?.PushSystemAlert($"\"Mantap! {currentStreak}x pengiriman sukses beruntun! Bonus streak +${streakBonusMoney}\"");
         }
         else
         {
             dailyFailCount++;
             totalQuestWrong++;
+            currentStreak = 0;
             int prevTrust = currentTrust;
             AddTrust(-10);
             lastMissionTrustGained += (currentTrust - prevTrust);
@@ -266,11 +333,30 @@ public class GameManager : MonoBehaviour
 
         currentMissionIndex = 0;
 
+        if (!isCorrect && CheckTrustCrisisGameOver())
+            return;
+
         if (IsAllMissionsCompleted())
         {
             MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
             if (timer != null) timer.StopAllTimers();
         }
+    }
+
+    public bool CheckTrustCrisisGameOver()
+    {
+        if (isGameOver || currentTrust > 0) return false;
+        isGameOver = true;
+
+        StopAllCoroutines();
+        spawnRoutine = null;
+
+        MissionTimer timer = FindFirstObjectByType<MissionTimer>(FindObjectsInactive.Include);
+        if (timer != null) timer.StopAllTimers();
+
+        SummaryManager summary = FindFirstObjectByType<SummaryManager>(FindObjectsInactive.Include);
+        if (summary != null) summary.ShowGameOver();
+        return true;
     }
 
     private void ActivateMarkerForMission(MissionData mission)
@@ -337,10 +423,12 @@ public class GameManager : MonoBehaviour
 
         dailyFailCount++;
         totalQuestAbandoned++;
+        currentStreak = 0;
         int prevTrust = currentTrust;
         AddTrust(-20);
         lastMissionTrustGained += (currentTrust - prevTrust);
         CommentPopupManager.Instance?.PushSystemAlert($"\"{failedMission.missionTitle} terlewat! Warga kecewa karena bantuan tidak datang.\"");
+        if (CheckTrustCrisisGameOver()) return;
 
         QuestMarker[] allMarkers = Resources.FindObjectsOfTypeAll<QuestMarker>();
         foreach (QuestMarker marker in allMarkers)

@@ -92,6 +92,7 @@ public class MiniGameManager : MonoBehaviour
             BGMManager.Instance.PlayShopBGM();
             BGMManager.Instance.PlayShopAmbience();
         }
+        WorldAtmosphereController.EnsureInstance().SetIndoorMode(true);
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(true);
@@ -133,6 +134,10 @@ public class MiniGameManager : MonoBehaviour
 
         if (neededItems.Count == 0) txtEstimates.text = "Kebutuhan Hari Ini: -";
         else txtEstimates.text = $"Kebutuhan Hari Ini:\n{string.Join(", ", neededItems)}";
+
+        PoskoUpgradeSystem upg = PoskoUpgradeSystem.EnsureInstance();
+        if (!string.IsNullOrEmpty(upg.dailyDiscountItem))
+            txtEstimates.text += $"\nPromo -25%: {upg.dailyDiscountItem}";
     }
 
     public int GetItemPrice(string itemName)
@@ -140,10 +145,11 @@ public class MiniGameManager : MonoBehaviour
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
         if (currentMission == null) return 0;
 
-        if (itemName.Contains("Pangan")) return currentMission.hargaPangan;
-        if (itemName.Contains("Bangunan")) return currentMission.hargaBangunan;
-        if (itemName.Contains("Kesehatan")) return currentMission.hargaKesehatan;
-        if (itemName.Contains("Darurat")) return currentMission.hargaDarurat;
+        PoskoUpgradeSystem upg = PoskoUpgradeSystem.EnsureInstance();
+        if (itemName.Contains("Pangan")) return upg.GetDiscountedPrice("Pangan", currentMission.hargaPangan);
+        if (itemName.Contains("Bangunan")) return upg.GetDiscountedPrice("Bangunan", currentMission.hargaBangunan);
+        if (itemName.Contains("Kesehatan")) return upg.GetDiscountedPrice("Kesehatan", currentMission.hargaKesehatan);
+        if (itemName.Contains("Darurat")) return upg.GetDiscountedPrice("Darurat", currentMission.hargaDarurat);
         return 0;
     }
 
@@ -152,10 +158,10 @@ public class MiniGameManager : MonoBehaviour
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
         if (currentMission == null) return 0;
 
-        return (receiptPangan * currentMission.hargaPangan) +
-               (receiptBangunan * currentMission.hargaBangunan) +
-               (receiptKesehatan * currentMission.hargaKesehatan) +
-               (receiptDarurat * currentMission.hargaDarurat);
+        return (receiptPangan * GetItemPrice("Pangan")) +
+               (receiptBangunan * GetItemPrice("Bangunan")) +
+               (receiptKesehatan * GetItemPrice("Kesehatan")) +
+               (receiptDarurat * GetItemPrice("Darurat"));
     }
 
     /// <summary>
@@ -207,38 +213,43 @@ public class MiniGameManager : MonoBehaviour
         int totalDarurat = receiptDarurat + trolleyDarurat;
 
         MissionData currentMission = GameManager.Instance.GetCurrentMission();
+        PoskoUpgradeSystem upg = PoskoUpgradeSystem.EnsureInstance();
 
         if (currentMission != null)
         {
             if (totalPangan > 0)
             {
-                int harga = currentMission.hargaPangan;
+                int harga = GetItemPrice("Pangan");
                 string tagTroli = trolleyPangan > 0 ? $" (+{trolleyPangan} di troli)" : "";
-                receiptText += $"- Pangan x{totalPangan}{tagTroli} = ${harga * totalPangan}\n";
+                string tagPromo = upg.IsDailyDiscountItem("Pangan") ? " [PROMO]" : "";
+                receiptText += $"- Pangan x{totalPangan}{tagTroli}{tagPromo} = ${harga * totalPangan}\n";
                 totalCost += (totalPangan * harga);
                 cashierOnlyCost += (receiptPangan * harga);
             }
             if (totalBangunan > 0)
             {
-                int harga = currentMission.hargaBangunan;
+                int harga = GetItemPrice("Bangunan");
                 string tagTroli = trolleyBangunan > 0 ? $" (+{trolleyBangunan} di troli)" : "";
-                receiptText += $"- Bangunan x{totalBangunan}{tagTroli} = ${harga * totalBangunan}\n";
+                string tagPromo = upg.IsDailyDiscountItem("Bangunan") ? " [PROMO]" : "";
+                receiptText += $"- Bangunan x{totalBangunan}{tagTroli}{tagPromo} = ${harga * totalBangunan}\n";
                 totalCost += (totalBangunan * harga);
                 cashierOnlyCost += (receiptBangunan * harga);
             }
             if (totalKesehatan > 0)
             {
-                int harga = currentMission.hargaKesehatan;
+                int harga = GetItemPrice("Kesehatan");
                 string tagTroli = trolleyKesehatan > 0 ? $" (+{trolleyKesehatan} di troli)" : "";
-                receiptText += $"- Kesehatan x{totalKesehatan}{tagTroli} = ${harga * totalKesehatan}\n";
+                string tagPromo = upg.IsDailyDiscountItem("Kesehatan") ? " [PROMO]" : "";
+                receiptText += $"- Kesehatan x{totalKesehatan}{tagTroli}{tagPromo} = ${harga * totalKesehatan}\n";
                 totalCost += (totalKesehatan * harga);
                 cashierOnlyCost += (receiptKesehatan * harga);
             }
             if (totalDarurat > 0)
             {
-                int harga = currentMission.hargaDarurat;
+                int harga = GetItemPrice("Darurat");
                 string tagTroli = trolleyDarurat > 0 ? $" (+{trolleyDarurat} di troli)" : "";
-                receiptText += $"- Darurat x{totalDarurat}{tagTroli} = ${harga * totalDarurat}\n";
+                string tagPromo = upg.IsDailyDiscountItem("Darurat") ? " [PROMO]" : "";
+                receiptText += $"- Darurat x{totalDarurat}{tagTroli}{tagPromo} = ${harga * totalDarurat}\n";
                 totalCost += (totalDarurat * harga);
                 cashierOnlyCost += (receiptDarurat * harga);
             }
@@ -348,6 +359,7 @@ public class MiniGameManager : MonoBehaviour
             BGMManager.Instance.PlayMainBGM();
             BGMManager.Instance.PlayGameplayAmbience();
         }
+        WorldAtmosphereController.EnsureInstance().SetIndoorMode(false);
 
         HUDManager hud = FindFirstObjectByType<HUDManager>();
         if (hud != null) hud.UpdateHUD();

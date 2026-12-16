@@ -67,7 +67,8 @@ public class PlayerMovement : MonoBehaviour
         }
 
         Vector3 moveDirection = new Vector3(horizontal, 0f, vertical).normalized;
-        float currentSpeed = isRunning ? runSpeed : walkSpeed;
+        float upgradeMult = PoskoUpgradeSystem.Instance != null ? PoskoUpgradeSystem.Instance.GetShopMoveSpeedMultiplier() : 1f;
+        float currentSpeed = (isRunning ? runSpeed : walkSpeed) * upgradeMult;
 
         if (controller.isGrounded && verticalVelocity < 0)
         {

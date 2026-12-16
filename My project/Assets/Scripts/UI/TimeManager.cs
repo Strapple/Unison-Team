@@ -30,6 +30,7 @@ public class TimeManager : MonoBehaviour
     void Start()
     {
         UpdateTimeUI();
+        WorldAtmosphereController.EnsureInstance();
     }
 
     void Update()

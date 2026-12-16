@@ -76,9 +76,14 @@ public class CameraController : MonoBehaviour
 
         if (followTarget != null)
         {
-            if (!followTarget.gameObject.activeInHierarchy)
+            // Izinkan pemain melepas kamera dari truk kapan saja dengan menggeser peta
+            bool userWantsToPan = (Mouse.current != null && GetMouseButtonState(panMouseButton, true))
+                || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame);
+
+            if (!followTarget.gameObject.activeInHierarchy || userWantsToPan)
             {
                 StopFollowing();
+                HandleMapPanning();
             }
             else
             {

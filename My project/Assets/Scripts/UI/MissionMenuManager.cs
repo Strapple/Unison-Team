@@ -59,6 +59,7 @@ public class MissionMenuManager : MonoBehaviour
             BGMManager.Instance.PlayMainBGM();
             BGMManager.Instance.StopAmbience();
         }
+        WorldAtmosphereController.EnsureInstance().SetIndoorMode(true);
 
         SummaryManager summary = FindObjectOfType<SummaryManager>();
         if (summary != null)

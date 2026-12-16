@@ -24,11 +24,13 @@ public class SettingManager : MonoBehaviour
         if (settingPanel != null)
             settingPanel.SetActive(false);
 
-        float defaultVol = musicSource != null ? musicSource.volume : 0.5f;
+        float defaultVol = musicSource != null ? musicSource.volume : 1f;
         float savedVol = PlayerPrefs.GetFloat(MusicVolPrefKey, defaultVol);
 
         if (musicSource != null)
             musicSource.volume = savedVol;
+        if (BGMManager.Instance != null)
+            BGMManager.Instance.SetMasterVolume(savedVol);
 
         if (musicSlider != null)
         {
@@ -67,6 +69,8 @@ public class SettingManager : MonoBehaviour
     {
         if (musicSource != null)
             musicSource.volume = value;
+        if (BGMManager.Instance != null)
+            BGMManager.Instance.SetMasterVolume(value);
 
         PlayerPrefs.SetFloat(MusicVolPrefKey, value);
         PlayerPrefs.Save();

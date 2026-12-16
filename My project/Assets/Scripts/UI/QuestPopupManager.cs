@@ -61,9 +61,9 @@ public class QuestPopupManager : MonoBehaviour
         if (TutorialManager.Instance != null && !TutorialManager.Instance.IsActionAllowed(TutorialManager.TutorialActionType.OpenTruck))
             return;
 
-        if (truckWaypoint != null && truckWaypoint.isDeliveryInProgress)
+        if (truckWaypoint != null && truckWaypoint.isDeliveryInProgress && !truckWaypoint.CanEnqueueDelivery)
         {
-            if (logText != null) logText.text = "Kurir: 'Truk sedang dalam perjalanan. Tunggu sampai kembali!'";
+            if (logText != null) logText.text = "Kurir: 'Truk & antrean pengiriman sedang penuh. Tunggu sebentar!'";
             return;
         }
 
@@ -133,7 +133,8 @@ public class QuestPopupManager : MonoBehaviour
 
         if (activeMarker != null && cameraController != null) cameraController.ZoomTo(activeMarker.transform.position);
 
-        titleText.text = $"REPORT {(GameManager.Instance.currentMissionIndex + 1)}\n{currentMission.missionTitle}\nPilih stok untuk dikirim:";
+        string queueTag = (truckWaypoint != null && truckWaypoint.isDeliveryInProgress) ? " [ANTREAN TRUK]" : "";
+        titleText.text = $"REPORT {(GameManager.Instance.currentMissionIndex + 1)}{queueTag}\n{currentMission.missionTitle}\nPilih stok untuk dikirim:";
 
         if (truckWaypoint != null && txtEstimasi != null && activeMarker != null)
         {
@@ -227,7 +228,11 @@ public class QuestPopupManager : MonoBehaviour
         if (isCorrect)
         {
             if (sfxSenang != null) sfxSenang.PlaySFX();
-            FloatingFeedback.SpawnScreenText("BANTUAN TEPAT!", new Color(0.35f, 1f, 0.45f), new Vector2(0f, 110f), 40);
+            string feedback = "BANTUAN TEPAT!";
+            if (GameManager.Instance.lastOutcomeWasQuickResponse) feedback = "RESPON KILAT! +BONUS";
+            else if (GameManager.Instance.currentStreak >= 2) feedback = $"STREAK x{GameManager.Instance.currentStreak}! +${GameManager.Instance.lastStreakBonusMoney}";
+
+            FloatingFeedback.SpawnScreenText(feedback, new Color(0.35f, 1f, 0.45f), new Vector2(0f, 110f), 38);
             if (cameraController != null) cameraController.Shake(0.15f, 0.18f);
         }
         else
@@ -251,8 +256,16 @@ public class QuestPopupManager : MonoBehaviour
 
         if (truckWaypoint != null)
         {
-            if (activeMarker != null && activeMarker.missionWaypoints.Length > 0) truckWaypoint.StartDelivery(activeMarker.missionWaypoints);
-            else truckWaypoint.StartDelivery(null);
+            Transform[] route = (activeMarker != null && activeMarker.missionWaypoints.Length > 0) ? activeMarker.missionWaypoints : null;
+            if (truckWaypoint.isDeliveryInProgress)
+            {
+                truckWaypoint.EnqueueDelivery(route);
+                FloatingFeedback.SpawnScreenText("MASUK ANTREAN TRUK!", new Color(0.98f, 0.84f, 0.35f), new Vector2(0f, 55f), 28);
+            }
+            else
+            {
+                truckWaypoint.StartDelivery(route);
+            }
         }
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
@@ -271,6 +284,10 @@ public class QuestPopupManager : MonoBehaviour
         if (cameraController != null) cameraController.ResetZoom();
     }
 
-    void UpdateTruckButtonState() { if (truckButton != null && truckWaypoint != null) truckButton.interactable = !truckWaypoint.isDeliveryInProgress; }
+    void UpdateTruckButtonState()
+    {
+        if (truckButton != null && truckWaypoint != null)
+            truckButton.interactable = !truckWaypoint.isDeliveryInProgress || truckWaypoint.CanEnqueueDelivery;
+    }
     public void EnableTruckButton() { if (truckButton != null) truckButton.interactable = true; }
 }

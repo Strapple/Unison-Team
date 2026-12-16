@@ -29,6 +29,7 @@ public class EventManager : MonoBehaviour
     {
         if (eventPopupPanel != null) eventPopupPanel.SetActive(false);
         if (truckWaypoint == null) truckWaypoint = FindObjectOfType<TruckWaypoint>();
+        WorldAtmosphereController.EnsureInstance();
     }
 
     // Fungsi ini dipanggil saat memulai misi/hari baru
@@ -43,13 +44,29 @@ public class EventManager : MonoBehaviour
 
         if (roll <= eventChance)
         {
-            // Dapat Event!
+            // Dapat Event! Jika Trust tinggi (>=80%), ada peluang ekstra mendapat event positif (Donasi/Relawan)
             currentEvent = allEvents[Random.Range(0, allEvents.Length)];
+            if (GameManager.Instance != null && GameManager.Instance.currentTrust >= 80
+                && (currentEvent.eventType == EventType.Hujan || currentEvent.eventType == EventType.Longsor)
+                && Random.value < 0.5f)
+            {
+                for (int i = 0; i < allEvents.Length; i++)
+                {
+                    if (allEvents[i].eventType == EventType.Donasi || allEvents[i].eventType == EventType.Relawan)
+                    {
+                        currentEvent = allEvents[i];
+                        break;
+                    }
+                }
+            }
             ApplyEventEffect(currentEvent);
+            WorldAtmosphereController.EnsureInstance().SetWeatherFromEvent(currentEvent);
             ShowEventUI(currentEvent);
         }
         else
         {
+            currentEvent = null;
+            WorldAtmosphereController.EnsureInstance().SetWeather(WorldAtmosphereController.WeatherState.Clear);
             Debug.Log("Tidak ada event hari ini. Cuaca cerah!");
         }
     }

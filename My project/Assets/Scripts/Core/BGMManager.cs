@@ -43,7 +43,9 @@ public class BGMManager : MonoBehaviour
     public float fadeDuration = 1.5f; // Durasi transisi (detik)
 
     private const int AmbienceLayerCount = 3;
+    private const string MusicVolPrefKey = "MusicVolume";
     private float defaultVolume = 0.5f;
+    private float masterVolumeScale = 1f;
     private Coroutine fadeCoroutine;
     private AudioSource[] ambienceSources;
     private Coroutine[] ambienceFadeCoroutines;
@@ -58,6 +60,8 @@ public class BGMManager : MonoBehaviour
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
             EnsureAudioSources();
+            masterVolumeScale = PlayerPrefs.GetFloat(MusicVolPrefKey, 1f);
+            ApplyMasterVolumeImmediate();
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
         else
@@ -90,8 +94,29 @@ public class BGMManager : MonoBehaviour
 
             if (ambienceSources[i].isPlaying)
             {
-                ambienceSources[i].volume = GetCurrentTargetAmbienceVolume(i);
+                ambienceSources[i].volume = GetCurrentTargetAmbienceVolume(i) * masterVolumeScale;
             }
+        }
+    }
+
+    public void SetMasterVolume(float volume)
+    {
+        masterVolumeScale = Mathf.Clamp01(volume);
+        ApplyMasterVolumeImmediate();
+    }
+
+    private void ApplyMasterVolumeImmediate()
+    {
+        if (bgmSource != null && fadeCoroutine == null)
+            bgmSource.volume = defaultVolume * masterVolumeScale;
+
+        if (ambienceSources == null) return;
+        for (int i = 0; i < ambienceSources.Length; i++)
+        {
+            if (ambienceSources[i] == null) continue;
+            if (ambienceFadeCoroutines != null && ambienceFadeCoroutines[i] != null) continue;
+            if (ambienceSources[i].isPlaying)
+                ambienceSources[i].volume = GetCurrentTargetAmbienceVolume(i) * masterVolumeScale;
         }
     }
 
@@ -227,7 +252,7 @@ public class BGMManager : MonoBehaviour
         {
             if (ambienceFadeCoroutines[layerIndex] != null) StopCoroutine(ambienceFadeCoroutines[layerIndex]);
             ambienceFadeCoroutines[layerIndex] = null;
-            src.volume = targetVolume;
+            src.volume = targetVolume * masterVolumeScale;
             return;
         }
 
@@ -257,7 +282,7 @@ public class BGMManager : MonoBehaviour
         if (fadeDuration <= 0f)
         {
             bgmSource.clip = newClip;
-            bgmSource.volume = defaultVolume;
+            bgmSource.volume = defaultVolume * masterVolumeScale;
             bgmSource.Play();
             fadeCoroutine = null;
             yield break;
@@ -282,10 +307,10 @@ public class BGMManager : MonoBehaviour
         // Fade In
         for (float t = 0; t < fadeDuration; t += Time.unscaledDeltaTime)
         {
-            bgmSource.volume = Mathf.Lerp(0f, defaultVolume, t / fadeDuration);
+            bgmSource.volume = Mathf.Lerp(0f, defaultVolume * masterVolumeScale, t / fadeDuration);
             yield return null;
         }
-        bgmSource.volume = defaultVolume;
+        bgmSource.volume = defaultVolume * masterVolumeScale;
         fadeCoroutine = null;
     }
 
@@ -298,7 +323,7 @@ public class BGMManager : MonoBehaviour
         {
             src.clip = newClip;
             src.loop = true;
-            src.volume = GetCurrentTargetAmbienceVolume(layerIndex);
+            src.volume = GetCurrentTargetAmbienceVolume(layerIndex) * masterVolumeScale;
             src.Play();
             ambienceFadeCoroutines[layerIndex] = null;
             yield break;
@@ -324,10 +349,10 @@ public class BGMManager : MonoBehaviour
         // Fade In ke volume Inspector
         for (float t = 0; t < fadeDuration; t += Time.unscaledDeltaTime)
         {
-            src.volume = Mathf.Lerp(0f, GetCurrentTargetAmbienceVolume(layerIndex), t / fadeDuration);
+            src.volume = Mathf.Lerp(0f, GetCurrentTargetAmbienceVolume(layerIndex) * masterVolumeScale, t / fadeDuration);
             yield return null;
         }
-        src.volume = GetCurrentTargetAmbienceVolume(layerIndex);
+        src.volume = GetCurrentTargetAmbienceVolume(layerIndex) * masterVolumeScale;
         ambienceFadeCoroutines[layerIndex] = null;
     }
 

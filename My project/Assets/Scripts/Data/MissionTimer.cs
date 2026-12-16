@@ -37,7 +37,8 @@ public class MissionTimer : MonoBehaviour
             if (isMissionRunning[i] && timeRemaining[i] > 0)
             {
                 allFinished = false;
-                timeRemaining[i] -= Time.deltaTime;
+                float drainMult = GameManager.Instance != null ? GameManager.Instance.GetTrustTimerDrainMultiplier() : 1f;
+                timeRemaining[i] -= Time.deltaTime * drainMult;
 
                 if (activeSlots.Count > i) activeSlots[i].UpdateTime(timeRemaining[i]);
 

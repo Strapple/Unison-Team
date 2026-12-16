@@ -6267,6 +6267,9 @@ MonoBehaviour:
         m_CallState: 2
   exhaustSmoke: {fileID: 1956821711}
   cameraController: {fileID: 1923021920}
+  enableDynamicHeadlights: 1
+  enableRoadDustTrail: 1
+  enableSuspensionBounce: 1
   isDeliveryInProgress: 0
 --- !u!82 &301708216
 AudioSource:
@@ -11788,8 +11791,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentMoney: 600
   currentTrust: 40
-  currentDay: 2
-  tutorialCompleted: 1
+  currentDay: 1
+  tutorialCompleted: 0
   inventoryPangan: 0
   inventoryBangunan: 0
   inventoryKesehatan: 0
@@ -11809,6 +11812,12 @@ MonoBehaviour:
   currentMissionIndex: 0
   missionSpawnDelay: 10
   bonusDonasi: 0
+  currentStreak: 0
+  bestDailyStreak: 0
+  dailyQuickResponseCount: 0
+  lastOutcomeWasQuickResponse: 0
+  lastStreakBonusMoney: 0
+  isGameOver: 0
   isMapInitialized: 0
 --- !u!1 &551038713
 GameObject:
@@ -27671,6 +27680,9 @@ MonoBehaviour:
   blockerPanel: {fileID: 628501040}
   btnNext: {fileID: 0}
   arrowOffset: 60
+  arrowEdgeMargin: 72
+  arrowVisualSize: {x: 78, y: 78}
+  useDirectionalArrowSprite: 1
   cursorCircleRadius: 80
   cursorCircleSpeed: 2.5
   cursorCircleCenterOffset: {x: 0, y: -20}
