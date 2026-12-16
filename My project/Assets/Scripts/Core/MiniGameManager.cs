@@ -87,7 +87,11 @@ public class MiniGameManager : MonoBehaviour
         UpdateShopUI();
         UpdateEstimatesUI();
 
-        if (BGMManager.Instance != null) BGMManager.Instance.PlayShopBGM();
+        if (BGMManager.Instance != null)
+        {
+            BGMManager.Instance.PlayShopBGM();
+            BGMManager.Instance.PlayShopAmbience();
+        }
 
         MissionTimer timer = FindFirstObjectByType<MissionTimer>();
         if (timer != null) timer.PauseAllTimers(true);
@@ -339,7 +343,11 @@ public class MiniGameManager : MonoBehaviour
         if (canvasGameplay != null) canvasGameplay.SetActive(true);
         if (environment3D != null) environment3D.SetActive(true);
 
-        if (BGMManager.Instance != null) BGMManager.Instance.PlayMainBGM();
+        if (BGMManager.Instance != null)
+        {
+            BGMManager.Instance.PlayMainBGM();
+            BGMManager.Instance.PlayGameplayAmbience();
+        }
 
         HUDManager hud = FindFirstObjectByType<HUDManager>();
         if (hud != null) hud.UpdateHUD();

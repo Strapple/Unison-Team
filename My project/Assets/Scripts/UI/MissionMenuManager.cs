@@ -53,8 +53,12 @@ public class MissionMenuManager : MonoBehaviour
         if (environment3D != null) environment3D.SetActive(false);
         if (endDayButton != null) endDayButton.gameObject.SetActive(false);
 
-        // TAMBAHAN BGM: Pastikan BGM Utama menyala di Menu
-        if (BGMManager.Instance != null) BGMManager.Instance.PlayMainBGM();
+        // TAMBAHAN BGM: Pastikan BGM Utama menyala di Menu & matikan ambience gameplay/toko
+        if (BGMManager.Instance != null)
+        {
+            BGMManager.Instance.PlayMainBGM();
+            BGMManager.Instance.StopAmbience();
+        }
 
         SummaryManager summary = FindObjectOfType<SummaryManager>();
         if (summary != null)
