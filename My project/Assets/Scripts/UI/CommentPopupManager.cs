@@ -28,6 +28,7 @@ public class CommentPopupManager : MonoBehaviour
 
     [Header("Settings")]
     public bool openByDefault = true;
+    public bool useOfflineCommentAI = true;
     public float rotateInterval = 6.5f;
     public Vector2 collapsedSize = new Vector2(436f, 240f);
     public Vector2 expandedSize = new Vector2(468f, 520f);
@@ -170,8 +171,20 @@ public class CommentPopupManager : MonoBehaviour
 
     public void PushDeliveryReaction(bool isCorrect)
     {
-        string[] pool = isCorrect ? SuccessPool : FailPool;
-        string msg = pool[Random.Range(0, pool.Length)];
+        string msg;
+        if (useOfflineCommentAI)
+        {
+            bool isQuick = GameManager.Instance != null && GameManager.Instance.lastOutcomeWasQuickResponse;
+            int streak = GameManager.Instance != null ? GameManager.Instance.currentStreak : 0;
+            string missionTitle = GameManager.Instance != null ? GameManager.Instance.lastMissionTitle : "";
+            msg = OfflineCitizenCommentAI.GenerateDeliveryReaction(isCorrect, isQuick, streak, missionTitle);
+        }
+        else
+        {
+            string[] pool = isCorrect ? SuccessPool : FailPool;
+            msg = pool[Random.Range(0, pool.Length)];
+        }
+
         latestEventComment = msg;
         eventCommentHoldTimer = 8f;
         rotateTimer = 0f;
@@ -306,28 +319,44 @@ public class CommentPopupManager : MonoBehaviour
             foreach (MissionData m in GameManager.Instance.dailyMissions)
             {
                 if (m == null) continue;
-                string title = (m.missionTitle ?? "").ToLowerInvariant();
-                string item = (m.correctItemName ?? "").ToLowerInvariant();
 
                 string line;
-                if (title.Contains("racun") || item.Contains("kesehatan"))
-                    line = KeracunanPool[rotationIndex % KeracunanPool.Length];
-                else if (title.Contains("banjir") || item.Contains("bangunan"))
-                    line = BanjirPool[rotationIndex % BanjirPool.Length];
-                else if (item.Contains("pangan"))
-                    line = PanganPool[rotationIndex % PanganPool.Length];
-                else if (title.Contains("korslet") || item.Contains("darurat"))
-                    line = DaruratPool[rotationIndex % DaruratPool.Length];
+                if (useOfflineCommentAI)
+                {
+                    line = OfflineCitizenCommentAI.GenerateMissionComment(m);
+                }
                 else
-                    line = LongsorGempaPool[rotationIndex % LongsorGempaPool.Length];
+                {
+                    string title = (m.missionTitle ?? "").ToLowerInvariant();
+                    string item = (m.correctItemName ?? "").ToLowerInvariant();
+
+                    if (title.Contains("racun") || item.Contains("kesehatan"))
+                        line = KeracunanPool[rotationIndex % KeracunanPool.Length];
+                    else if (title.Contains("banjir") || item.Contains("bangunan"))
+                        line = BanjirPool[rotationIndex % BanjirPool.Length];
+                    else if (item.Contains("pangan"))
+                        line = PanganPool[rotationIndex % PanganPool.Length];
+                    else if (title.Contains("korslet") || item.Contains("darurat"))
+                        line = DaruratPool[rotationIndex % DaruratPool.Length];
+                    else
+                        line = LongsorGempaPool[rotationIndex % LongsorGempaPool.Length];
+                }
 
                 if (!activePool.Contains(line))
                     activePool.Add(line);
             }
         }
 
-        if (GameManager.Instance != null && GameManager.Instance.currentTrust < 40)
+        if (useOfflineCommentAI)
+        {
+            string ambientLine = OfflineCitizenCommentAI.GenerateAmbientComment();
+            if (!activePool.Contains(ambientLine))
+                activePool.Add(ambientLine);
+        }
+        else if (GameManager.Instance != null && GameManager.Instance.currentTrust < 40)
+        {
             activePool.Add("\"Trust warga mulai rendah! Segera selesaikan laporan darurat.\"");
+        }
 
         foreach (string h in commentHistory)
         {

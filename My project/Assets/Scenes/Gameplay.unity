@@ -7843,6 +7843,7 @@ MonoBehaviour:
   bubbleFrameSprite: {fileID: 21300000, guid: 658a048cde246d14b9f95baaaccefefd, type: 3}
   commentFont: {fileID: 12800000, guid: c3aec041bfd622f4db5fdce7206d15c0, type: 3}
   openByDefault: 1
+  useOfflineCommentAI: 1
   rotateInterval: 6.5
   collapsedSize: {x: 436, y: 240}
   expandedSize: {x: 468, y: 520}
@@ -11791,8 +11792,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentMoney: 600
   currentTrust: 40
-  currentDay: 1
-  tutorialCompleted: 0
+  currentDay: 2
+  tutorialCompleted: 1
   inventoryPangan: 0
   inventoryBangunan: 0
   inventoryKesehatan: 0
